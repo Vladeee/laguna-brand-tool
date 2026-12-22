@@ -295,5 +295,10 @@ const Engine = (() => {
     const x = canvas.getContext('2d'); x.setTransform(canvas.width / M.W, 0, 0, canvas.height / M.H, 0, 0); x.imageSmoothingQuality = 'high';
     M.draw(x, style, M.data(content), M.W, M.H, M.img && images[M.img(content)], extra);
   }
-  return { DEFAULT, PHOTOS, MATERIALS, SIX: ['dish', 'event', 'notice', 'menu', 'price', 'banner'], BGS, pairs, ink, problems, render, logo, SAFE_TOP, SAFE_BOTTOM };
+  // Free drawing for the brandbook slides, with the same parts the materials use.
+  function custom(canvas, W, H, pxWidth, fn) {
+    canvas.width = Math.round(pxWidth); canvas.height = Math.round(H * pxWidth / W);
+    const x = canvas.getContext('2d'); x.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0); x.imageSmoothingQuality = 'high'; fn(x);
+  }
+  return { custom, ground, photo, icon, tint, DEFAULT, PHOTOS, MATERIALS, SIX: ['dish', 'event', 'notice', 'menu', 'price', 'banner'], BGS, pairs, ink, problems, render, logo, SAFE_TOP, SAFE_BOTTOM };
 })();

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laguna brand tool</title>
+<meta name="claude:search" content="Brand style tool for the Laguna cafe and coworking. The owner tries colours, colour harmony schemes, layout and photo settings, sees six materials and Instagram story mockups change live, compares saved variants and approves a style version. Also a brand kit, style guide or palette picker.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="#materials" aria-label="Laguna brand tool"><svg id="mark" viewBox="33 14 334 77" role="img" aria-label="laguna"></svg><span>Brand tool</span></a>
+  <nav id="tabs" aria-label="Views"></nav>
+  <div class="acts" id="acts"></div>
+</header>
+<p id="note" role="status" hidden></p>
+<main id="app"><p class="loading">Loading the brand style…</p></main>
+<div id="modal" hidden></div>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+  <filter id="cvd-red" color-interpolation-filters="linearRGB"><feColorMatrix values=".152 1.053 -.205 0 0 .115 .786 .099 0 0 -.004 -.048 1.052 0 0 0 0 0 1 0"/></filter>
+  <filter id="cvd-green" color-interpolation-filters="linearRGB"><feColorMatrix values=".367 .861 -.228 0 0 .280 .673 .047 0 0 -.012 .043 .969 0 0 0 0 0 1 0"/></filter>
+  <filter id="cvd-blue" color-interpolation-filters="linearRGB"><feColorMatrix values="1.256 -.077 -.179 0 0 -.078 .931 .148 0 0 .005 .691 .304 0 0 0 0 0 1 0"/></filter>
+</defs></svg>
+<script src="logo.js"></script>
+<script src="color.js"></script>
+<script src="engine.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

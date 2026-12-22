@@ -7,7 +7,7 @@ const Engine = (() => {
     colors: { main: '#C53223', second: '#015FA7', accent: '#A1291D', light: '#F5F5F5', dark: '#21281E' },
     pairsOff: {},
     grid: { margin: 3.5, gap: 1, align: 'left', logoPos: 'center', logoSize: 37, photo: 55, overlap: true },
-    art: { depth: 1, pattern: 'none', patternOpacity: 10, icons: 'line', radius: 0, tint: 85 },
+    art: { depth: 0, pattern: 'none', patternOpacity: 10, icons: 'line', radius: 28, tint: 85 },
     photo: { light: 0, contrast: 0, warmth: 0, saturation: 0 },
     story: 'C'
   };
@@ -195,26 +195,23 @@ const Engine = (() => {
   }
   function tint2(x, W) { const g = x.createLinearGradient(0, 0, 0, 620); g.addColorStop(0, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, W, 620); }
 
+  // Rounded label in the accent colour. Returns its width and height.
+  function pill(x, s, t, px, y, size, align = 'left', font = TEXT) {
+    setFont(x, font, size); const w = x.measureText(t).width + size * 1.5, hh = size * 1.75, l = align === 'center' ? px - w / 2 : align === 'right' ? px - w : px;
+    x.fillStyle = s.colors.accent; rr(x, l, y, w, hh, s.art.radius); x.fill(); text(x, t, { x: l + size * 0.75, y: y + size * (font === BLOCK ? 0.42 : 0.36), size, font, color: ink(s, 'accent', size > 40), track: 0 }); return [w, hh];
+  }
   function eventStory(x, s, c, W, H, img) {
-    const m = Math.max(W * s.grid.margin / 100, 40), a = s.grid.align, col = ink(s, 'main', true), g = 34 * s.grid.gap;
+    const m = Math.max(W * s.grid.margin / 100, 48), a = s.grid.align, col = ink(s, 'main', true), g = 40 * s.grid.gap, maxw = W - 2 * m, end = H - SAFE_BOTTOM - 6;
     ground(x, s, 'main', W, H);
-    const lw = W * s.grid.logoSize / 100; let y = SAFE_TOP + 12;
-    y += logo(x, logoX(s.grid.logoPos, W, m, lw), y, lw, col) + g * 1.6;
-    // Lower block first, so the photo takes what is left and nothing collides.
-    const rows = [['date', c.date], ['time', c.time], ['place', c.place]].filter(r => r[1]), size = 46, rh = size * 1.25 + g * 0.5;
-    const maxw = W - 2 * m, th = text(x, c.title, { dry: 1, size: 128, font: BLOCK, max: maxw, lh: 0.94, balance: 1, color: col });
-    const block = th + g + rows.length * rh + 48 + g * 0.4, room = H - SAFE_BOTTOM - y, ph = Math.max(0, Math.min(room - block - g * 1.4, (H - SAFE_TOP - SAFE_BOTTOM) * s.grid.photo / 100));
-    if (ph > 120) { photo(x, s, img, m, y, maxw, ph, { fy: 0.42, r: s.art.radius }); y += ph + g * 1.4; }
-    text(x, c.title, { x: alignX(a, W, m), y, size: 128, font: BLOCK, color: col, align: a, max: maxw, lh: 0.94, balance: 1 }); y += th + g;
-    const has = s.art.icons !== 'none', iw = has ? 72 : 0;
-    for (const [k, v] of rows) {
-      setFont(x, TEXT, size); const tw = x.measureText(v).width + iw, px = a === 'center' ? (W - tw) / 2 : a === 'right' ? W - m - tw : m;
-      // The first line sits on an accent tag that grows from the edge, like the price tag on the dish post.
-      const tag = v === rows[0][1], ic = ink(s, tag ? 'accent' : 'main', true), pad = 24;
-      if (tag) { y += pad; const l = a === 'left' ? 0 : px - pad, e = a === 'right' ? W : px + tw + pad, q = Math.min(s.art.radius, 40); x.fillStyle = s.colors.accent; x.beginPath(); x.roundRect(l, y - pad, e - l, size + 2 * pad, a === 'left' ? [0, q, q, 0] : a === 'right' ? [q, 0, 0, q] : q); x.fill(); icon.back = s.colors.accent; } else icon.back = s.colors.main;
-      if (has) icon(x, k, px, y - 4, 50, ic, s.art.icons);
-      text(x, v, { x: px + iw, y: y + 2, size, color: ink(s, tag ? 'accent' : 'main', false), track: -0.01 }); y += rh + (tag ? pad + g * 0.4 : 0);
-    }
+    const T = { size: 168, font: BLOCK, color: col, align: a, max: maxw, lh: 0.88, balance: 1 }, rows = [['time', c.time], ['place', c.place]].filter(r => r[1]), size = 44, rh = 66;
+    const th = text(x, c.title, { ...T, dry: 1 }), block = g * 1.5 + th + g + (c.date ? 80 + g * 0.6 : 0) + rows.length * rh;
+    const ph = Math.max(SAFE_TOP + 190, Math.min(end - block, H * s.grid.photo / 100 * 1.2));
+    photo(x, s, img, 0, 0, W, ph, { fy: 0.45 }); const gr = x.createLinearGradient(0, 0, 0, 560); gr.addColorStop(0, `rgba(0,0,0,${0.5 * s.art.tint / 100})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, W, Math.min(560, ph));
+    const lw = W * s.grid.logoSize / 100; logo(x, logoX(s.grid.logoPos, W, m, lw), SAFE_TOP + 12, lw, s.colors.light);
+    let y = ph + g * 1.5; text(x, c.title, { ...T, x: alignX(a, W, m), y }); y += th + g;
+    if (c.date) { pill(x, s, c.date, alignX(a, W, m), y, size, a); y += 80 + g * 0.6; }
+    const has = s.art.icons !== 'none', iw = has ? 66 : 0; icon.back = s.colors.main;
+    for (const [k, v] of rows) { setFont(x, TEXT, size); const tw = x.measureText(v).width + iw, px = a === 'center' ? (W - tw) / 2 : a === 'right' ? W - m - tw : m; if (has) icon(x, k, px, y, 46, col, s.art.icons); text(x, v, { x: px + iw, y: y + 5, size, color: ink(s, 'main', false), track: -0.015 }); y += rh; }
   }
 
   function noticeA4(x, s, c, W, H) {
@@ -226,58 +223,51 @@ const Engine = (() => {
     strip(x, s, c.small, W, H, m, a, 34);
   }
 
-  // Accent strip along the bottom edge with the small print.
+  // Small print on an accent card along the bottom edge.
   function strip(x, s, t, W, H, m, align, size) {
-    const o = { size, color: ink(s, 'accent', false), align, x: alignX(align, W, m), max: W - 2 * m, lh: 1.4 }, h = text(x, t, { ...o, y: 0, dry: 1 }), b = h + 84;
-    x.fillStyle = s.colors.accent; x.fillRect(0, H - b, W, b); text(x, t, { ...o, y: H - b + 40 }); return b;
+    const pad = 44, o = { size, color: ink(s, 'accent', false), align, x: align === 'left' ? m + pad : align === 'right' ? W - m - pad : W / 2, max: W - 2 * m - 2 * pad, lh: 1.4 }, h = text(x, t, { ...o, y: 0, dry: 1 }), b = h + pad * 2;
+    x.fillStyle = s.colors.accent; rr(x, m, H - m - b, W - 2 * m, b, s.art.radius); x.fill(); text(x, t, { ...o, y: H - m - b + pad }); return b;
   }
 
   function listRows(x, s, items, px, y, w, o) {
     for (const [n, d, p] of items) {
-      setFont(x, TEXT, o.size, 700); const pw = x.measureText(p).width;
-      const h = text(x, n, { dry: o.dry, x: px, y, size: o.size, weight: 700, color: o.color, max: w - pw - 40, lh: 1.15 });
-      text(x, p, { dry: o.dry, x: px + w, y, size: o.size, weight: 700, color: o.price || o.color, align: 'right' }); y += h + 10;
-      if (d) y += text(x, d, { dry: o.dry, x: px, y, size: o.size * 0.76, color: o.color, max: w - pw - 40, lh: 1.25 }) + 6;
+      setFont(x, TEXT, o.size); const pw = x.measureText(p).width;
+      const h = text(x, n, { dry: o.dry, x: px, y, size: o.size, color: o.color, max: w - pw - 40, lh: 1.15, track: -0.015 });
+      text(x, p, { dry: o.dry, x: px + w, y, size: o.size, color: o.price || o.color, align: 'right', track: -0.015 }); y += h + 10;
+      if (d) y += text(x, d, { dry: o.dry, x: px, y, size: Math.max(24, o.size * 0.68), color: o.color, max: w - pw - 40, lh: 1.25 }) + 6;
       y += o.gap;
       if (o.rule && !o.dry) { x.globalAlpha = 0.35; x.fillStyle = o.color; x.fillRect(px, y - o.gap * 0.5, w, 2); x.globalAlpha = 1; }
     }
     return y;
   }
   function menuA4(x, s, c, W, H) {
-    const m = W * Math.max(s.grid.margin * 1.7, 5) / 100, col = ink(s, 'light', false), hi = ink(s, 'light', true, 'accent'), band = H * 0.19, g = s.grid.gap;
+    const m = W * Math.max(s.grid.margin * 1.7, 5) / 100, col = ink(s, 'light', false), hi = ink(s, 'light', true, 'accent'), big = ink(s, 'light', true, 'main'), g = s.grid.gap, w = W - 2 * m, lx = m + w * 0.3, right = s.grid.logoPos !== 'left';
     x.fillStyle = s.colors.light; x.fillRect(0, 0, W, H);
-    x.save(); x.beginPath(); x.rect(0, 0, W, band); x.clip(); ground(x, s, 'main', W, band); x.restore();
-    const lw = W * s.grid.logoSize / 100 * 0.8, bc = ink(s, 'main', true);
-    logo(x, logoX(s.grid.logoPos === 'center' ? 'right' : s.grid.logoPos, W, m, lw), (band - lw * 0.231) / 2, lw, bc);
-    text(x, 'menu', { x: s.grid.logoPos === 'left' ? W - m : m, align: s.grid.logoPos === 'left' ? 'right' : 'left', y: band / 2 - 74, size: 150, font: HEAVY, color: bc });
-    x.fillStyle = s.colors.accent; x.fillRect(0, band, W, 22);
-    // The largest size that fits the page, never below 26 px (about 9 pt on A4).
-    const list = (size, dry) => { let y = band + 92; for (const [title, items] of c.sections) { y += text(x, title, { dry, x: m, y, size: size * 2.2, font: HEAVY, color: hi }) + size * 0.8; y = listRows(x, s, items, m, y, W - 2 * m, { dry, size, color: col, gap: size * 0.55 * g }) + size * 0.8 * g; } return y; };
-    let size = 46; while (size > 26 && list(size, 1) > H - m * 0.7 - 60) size--;
-    list(size);
-    text(x, c.note, { x: m, y: H - m * 0.7, from: 'bottom', size: 25, color: col });
+    text(x, 'menu', { x: right ? m - 8 : W - m, align: right ? 'left' : 'right', y: m * 0.9, size: Math.min(330, 330 * (w - W * s.grid.logoSize / 100 * 0.6 - 60) / (setFont(x, HEAVY, 330), x.measureText('menu').width)), font: HEAVY, color: big, track: -0.02 });
+    const lw = W * s.grid.logoSize / 100 * 0.6; logo(x, right ? W - m - lw : m, m, lw, col);
+    // Section names on the left, dishes on the right. The largest size that fits, never below 26 px (about 9 pt on A4).
+    const list = (size, dry) => { let y = m + 400; for (const [title, items] of c.sections) { if (!dry) { x.fillStyle = col; x.fillRect(m, y, w, 3); } y += size * 0.9; text(x, title, { dry, x: m, y: y - 4, size: size * 1.5, font: BLOCK, color: hi }); y = listRows(x, s, items, lx, y, w * 0.7, { dry, size, color: col, gap: size * 0.62 * g }) + size * 0.7 * g; } return y; };
+    let size = 44; while (size > 26 && list(size, 1) > H - m - 50) size--;
+    list(size); text(x, c.note, { x: lx, y: H - m, from: 'bottom', size: 25, color: col, max: w * 0.7 });
   }
-  function priceA4(x, s, c, W, H, img) {
-    const m = W * Math.max(s.grid.margin * 1.7, 5) / 100, big = ink(s, 'second', true), col = ink(s, 'second', false), g = s.grid.gap;
-    ground(x, s, 'second', W, H);
-    let y = m * 1.1; const lw = W * s.grid.logoSize / 100;
-    y += logo(x, logoX(s.grid.logoPos, W, m, lw), y, lw, big) + 130 * g;
-    y += fit(x, 'CO-WORKING', m, y, W - 2 * m, big) + 34;
-    y += text(x, c.intro, { x: alignX(s.grid.align, W, m), align: s.grid.align, y, size: 44, color: col, max: W - 2 * m }) + 90 * g;
-    listRows(x, s, c.items, m, y, W - 2 * m, { size: 46, color: col, gap: 46 * g, rule: true });
-    strip(x, s, c.note, W, H, m, s.grid.align, 28);
+  function priceA4(x, s, c, W, H) {
+    const m = W * Math.max(s.grid.margin * 1.7, 5) / 100, big = ink(s, 'second', true), col = ink(s, 'second', false), g = s.grid.gap, lw = W * s.grid.logoSize / 100 * 0.6;
+    ground(x, s, 'second', W, H); logo(x, logoX(s.grid.logoPos, W, m, lw), m, lw, big);
+    let y = m + lw * 0.23 + 90 * g; y += fit(x, 'CO-WORKING', m, y, W - 2 * m, big) + 44;
+    y += text(x, c.intro, { x: alignX(s.grid.align, W, m), align: s.grid.align, y, size: 48, color: col, max: W - 2 * m, track: -0.02 }) + 110 * g;
+    listRows(x, s, c.items, m, y, W - 2 * m, { size: 48, color: col, gap: 50 * g, rule: true }); if (c.note) strip(x, s, c.note, W, H, m, s.grid.align, 30);
   }
   function banner(x, s, c, W, H, img) {
     const m = W * Math.max(s.grid.margin, 2.5) / 100, pw = W * Math.min(72, Math.max(38, s.grid.photo)) / 100, left = s.grid.align !== 'right', bw = W - pw, x0 = left ? 0 : pw, r = s.art.radius;
     ground(x, s, 'main', W, H);
-    const inset = r ? m * 0.6 : 0; photo(x, s, img, (left ? bw : 0) + inset, inset, pw - 2 * inset, H - 2 * inset, { fy: PHOTOS[c.photo]?.fy ?? 0.62, r });
+    const inset = r ? 28 : 0; photo(x, s, img, (left ? bw : 0) + inset, inset, pw - 2 * inset, H - 2 * inset, { fy: PHOTOS[c.photo]?.fy ?? 0.62, r });
     const col = ink(s, 'main', true), w = bw - 2 * m, px = x0 + m; let y = m;
     const lw = Math.min(w, W * s.grid.logoSize / 100 * 0.62); y += logo(x, px, y, lw, col);
     // The headline moves up when a long name needs the room.
     const nh = text(x, c.name, { dry: 1, size: 60, font: BLOCK, color: col, max: w, lh: 1.02, balance: 1 }), hh = [c.word.toUpperCase(), 'OF THE WEEK'].reduce((n, t) => n + fit(x, t, px, 0, w, 'transparent'), 14 * s.grid.gap);
     const mid = Math.max(y + 24, Math.min(H * 0.34, H - m - (c.price ? 74 + 26 * s.grid.gap : 0) - nh - 44 - hh)), h1 = fit(x, c.word.toUpperCase(), px, mid, w, col); fit(x, 'OF THE WEEK', px, mid + h1 + 14 * s.grid.gap, w, col);
     let b = H - m;
-    if (c.price) { setFont(x, BLOCK, 48); const tw = x.measureText(c.price).width; x.fillStyle = s.colors.accent; rr(x, px, b - 74, tw + 44, 74, Math.min(r, 24)); x.fill(); text(x, c.price, { x: px + 22, y: b - 56, size: 48, font: BLOCK, color: ink(s, 'accent', true) }); b -= 74 + 26 * s.grid.gap; }
+    if (c.price) { pill(x, s, c.price, px, b - 80, 46, 'left', BLOCK); b -= 80 + 26 * s.grid.gap; }
     text(x, c.name, { x: px, y: b, from: 'bottom', size: 60, font: BLOCK, color: col, max: w, lh: 1.02, balance: 1 });
   }
 

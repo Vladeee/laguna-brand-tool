@@ -16,6 +16,7 @@ const vision = () => group('Check', pick('Seen by', [['', 'Everyone'], ['red', '
 const matching = () => group('Matching', pick('Base', ['main', 'second', 'accent'].map(k => [k, ROLES[k][0]]), () => st.base, v => { st.base = v; refresh(); }), pick('Wheel', [['paint', 'Painter'], ['even', 'Even brightness'], ['screen', 'Screen']], () => st.wheel, v => { st.wheel = v; refresh(); }), sw('Dark enough for light text', () => st.keep, v => { st.keep = v; refresh(); }));
 
 const PANELS = {
+  overview: () => [group('Overview', hint('The whole brandbook at a glance. Click a slide to edit it.')), roleList()],
   core: () => [group('Core', hint('Click any text on the slide and type. The starting copy is a proposal, change it freely.')), roleList()],
   voice: () => [group('Voice', hint('Click any line on the slide to rewrite it. Keep three traits: more is hard to remember.'))],
   logo: () => [group('Logo in place', segRow('Position', 'grid', 'logoPos', [['left', 'Left'], ['center', 'Centre'], ['right', 'Right']]), num('Size', 'grid', 'logoSize', 20, 55, '%')), group('Colour', hint('The logo takes the first allowed text colour for its background. Allow or switch off pairs in Colour.'), h('button', { type: 'button', onclick: () => go('colour', 2) }, 'Open text and background'))],

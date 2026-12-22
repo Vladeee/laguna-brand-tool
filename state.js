@@ -7,7 +7,7 @@ const FIGMA = [['Red', '#C53223'], ['Brick', '#9C3632'], ['Blue', '#015FA7'], ['
 // Words of the brandbook. Starting copy is a proposal built from the Figma poster.
 const TEXT = {
   tagline: 'cafe and coworking by the beach',
-  stand: 'Good coffee, honest food, a table to work at and a beach outside.',
+  stand: 'good coffee, honest food, a table to work at and a beach outside',
   believe: 'Good food does not need meat. Say it plainly. Nobody is rushed.',
   people: 'People working from Ahangama for a week or a season, and anyone who wants a good lunch.',
   differ: 'A cafe and a coworking under one name, with a private beach.',
@@ -15,7 +15,7 @@ const TEXT = {
   v1: 'Honest', v1yes: 'no meat, no fish. eggs and dairy, yes.', v1no: 'Guilt-free goodness!',
   v2: 'Specific', v2yes: 'caponata topped with eggs', v2no: 'Our delicious signature dish',
   v3: 'Playful', v3yes: 'and a super nice private beach, you should check it out', v3no: 'Paradise awaits you!!!',
-  photo: 'Real plates on real tables, in daylight. Close enough to see the crumbs.',
+  photo: 'real plates on real tables, in daylight, close enough to see the crumbs',
   typeHead: 'we are open', typeText: 'and we have great specialty coffee and really good vegetarian food and pastries'
 };
 const SAMPLE = {
@@ -27,7 +27,7 @@ const SAMPLE = {
   intro: 'Work a little, stay a while.', passes: 'Daily pass | | 2000 rs\nWeekday pass | Monday to Friday | 9000 rs\nWeekend pass | Saturday and Sunday | 3500 rs\nAll week pass | Monday to Sunday | 11 000 rs\nMonth pass | 30 days | 30 000 rs', passNote: 'Sample prices'
 };
 const DEFAULT = { ...clone(Engine.DEFAULT), text: TEXT };
-const st = { style: clone(DEFAULT), sample: clone(SAMPLE), section: 'core', sel: '', base: 'main', wheel: 'paint', keep: true, locks: {}, photoPal: 'mangochia', shot: 'caponata', cvd: '', zones: false, guides: true, strip: true, zoom: 0, hand: false, variants: [], versions: [], current: null, saved: '', undo: [], redo: [], ready: false };
+const st = { style: clone(DEFAULT), sample: clone(SAMPLE), section: 'overview', sel: '', base: 'main', wheel: 'paint', keep: true, locks: {}, photoPal: 'mangochia', shot: 'caponata', cvd: '', zones: false, guides: true, strip: true, zoom: 0, hand: false, variants: [], versions: [], current: null, saved: '', undo: [], redo: [], ready: false };
 const db = BrowserStore.open(), images = {};
 
 const rows = t => t.split('\n').filter(l => l.trim()).map(l => { const p = l.split('|').map(v => v.trim()); return [p[0], p.length > 2 ? p[1] : '', p.length > 1 ? p[p.length - 1] : '']; });
@@ -53,6 +53,8 @@ const liveVersion = () => st.versions.find(v => v.id === st.current);
 
 let lastKey = '', lastAt = 0;
 const frozen = () => ({ style: clone(st.style), sample: clone(st.sample) });
+// Drafts from before the flat look: untouched old defaults move to the new ones, anything the owner set stays.
+function modern(s) { if (s.art.depth === 1) s.art.depth = 0; if (s.art.radius === 0) s.art.radius = DEFAULT.art.radius; for (const k of ['stand', 'photo']) if (s.text[k].toLowerCase().replace(/\W/g, '') === TEXT[k].replace(/\W/g, '')) s.text[k] = TEXT[k]; }
 // Every edit goes through here. Edits with the same key in a row count as one undo step.
 function change(fn, key = '') {
   const now = Date.now(); if (!key || key !== lastKey || now - lastAt > 900) { st.undo.push(frozen()); if (st.undo.length > 80) st.undo.shift(); }
@@ -63,7 +65,7 @@ function step(from, to) { if (!st[from].length) return; st[to].push(frozen()); O
 let timer;
 function saveDraft() {
   if (!db || !st.ready) return; clearTimeout(timer); st.saved = 'Saving…';
-  timer = setTimeout(async () => { try { await db.doc('drafts/main').set(frozen()); st.saved = 'Saved in this browser'; } catch (e) { st.saved = 'Not saved'; say('This browser refused to save. Use “Save style file” in the menu to keep your work.'); } drawStatus(); }, 700);
+  timer = setTimeout(async () => { try { await db.doc('drafts/main').set({ ...frozen(), look: 2 }); st.saved = 'Saved in this browser'; } catch (e) { st.saved = 'Not saved'; say('This browser refused to save. Use “Save style file” in the menu to keep your work.'); } drawStatus(); }, 700);
 }
 async function write(fn, fail) { if (!db) { say('This browser does not allow saving. Use “Save style file” in the menu.'); return false; } try { await fn(); return true; } catch (e) { say(fail); return false; } }
 let sayT; function say(t) { const n = $('#note'); n.textContent = t; n.hidden = !t; clearTimeout(sayT); if (t) sayT = setTimeout(() => n.hidden = true, 6000); }

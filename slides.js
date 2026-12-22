@@ -15,41 +15,46 @@ function ed(tag, key, label) {
   follow(() => { if (document.activeElement !== e) e.textContent = st.style.text[key]; }); return sel('text', e);
 }
 const mark = (cls = '') => { const s = svg('<svg viewBox="33 14 334 77" aria-label="laguna" role="img"><path fill="currentColor"/></svg>'); s.firstChild.setAttribute('d', LOGO_PATH); if (cls) s.setAttribute('class', cls); return s; };
-const slide = (name, cls, ...kids) => ({ name, el: h('section.slide.' + cls, { 'aria-label': name }, ...kids) });
-const title = (t, note) => h('div.top', null, h('h2', null, t), note && h('p', null, note));
-const back2 = (bg, W = 1920, H = 1080) => draw2(W, H, x => Engine.ground(x, st.style, bg, W, H), 'Brand background', '.bg');
+// Every slide has the same quiet frame: a small title, one or two short captions, and the way back to the index.
+const slide = (name, cls, caps, ...kids) => ({ name, el: h('section.slide.' + cls, { 'aria-label': name }, h('header.hd', null, h('h2', null, name), (caps || []).map(c => h('p', null, c)), h('button.idx', { type: 'button' }, 'Index')), ...kids) });
+const divider = (n, name) => ({ name, el: h('section.slide.divider', { 'aria-label': name }, h('h2', null, name), h('footer', null, mark(), h('span', null, 'Brandbook'), h('span', null, String(n)))) });
 
 /* ---- core and voice ---- */
 function coreSlides() {
   const box = (k, t) => h('div', null, h('h3', null, t), ed('p', k, t));
   return [
-    slide('Cover', 'cover', sel('art', back2('main'), 'Background'), sel('logo', h('div.mark', null, mark()), 'Logo'), ed('p.tag', 'tagline', 'Tagline')),
-    slide('Core', 'core', h('div.big', null, h('h3', null, 'What we stand for'), ed('p', 'stand', 'What we stand for')), h('div.four', null, box('believe', 'What we believe in'), box('people', 'Who we are for'), box('differ', 'What sets us apart'), box('offer', 'What we offer')))
+    { name: 'Cover', el: h('section.slide.cover', { 'aria-label': 'Cover' }, ed('p.tag', 'tagline', 'Tagline'), h('button.idx', { type: 'button' }, 'Index'), sel('logo', h('div.mark', null, mark()), 'Logo')) },
+    slide('What we stand for', 'stand', null, ed('p.big', 'stand', 'What we stand for')),
+    slide('Core', 'core', null, h('div.four', null, box('believe', 'What we believe in'), box('people', 'Who we are for'), box('differ', 'What sets us apart'), box('offer', 'What we offer')))
   ];
 }
 function voiceSlides() {
-  return [slide('Voice', 'voice', title('Voice', 'Short sentences. Lowercase is fine. Facts before adjectives.'), h('div.three', null, [1, 2, 3].map(n => h('article', null, ed('h3', 'v' + n, 'Trait'), h('div.yes', null, h('small', null, 'We say'), ed('p', `v${n}yes`, 'We say')), h('div.no', null, h('small', null, 'We do not say'), ed('p', `v${n}no`, 'We do not say'))))))];
+  return [slide('Voice', 'voice', ['Short sentences. Lowercase is fine. Facts before adjectives.', 'If a line would fit any other cafe, rewrite it.'], h('div.three', null, [1, 2, 3].map(n => h('article', null, h('div.yes', null, ed('h3', 'v' + n, 'Trait'), ed('p', `v${n}yes`, 'We say')), h('div.no', null, h('span', null, 'Not like this'), ed('p', `v${n}no`, 'We do not say'))))))];
 }
 /* ---- logo ---- */
 function logoSlides() {
   const tile = bg => sel('bg:' + bg, h('div.' + bg, null, mark()), 'On ' + bg);
-  const photo = draw2(960, 540, x => { Engine.photo(x, st.style, images.focaccia, 0, 0, 960, 540, { fy: 0.2 }); x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(0, 0, 960, 540); }, 'Photo', '.bg');
+  const photo = draw2(914, 400, x => { Engine.photo(x, st.style, images.focaccia, 0, 0, 914, 400, { fy: 0.24 }); x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(0, 0, 914, 400); }, 'Photo', '.bg');
   return [
-    slide('Logo on colour', 'logos', tile('main'), tile('second'), tile('light'), h('div.photo', null, photo, mark())),
-    slide('Logo in place', 'place', title('Logo in place', 'Position and size are shared by every material.'), h('div.mats', null, ['event', 'price', 'banner'].map(id => sel('logo', h('div.' + id, null, mat(id)), Engine.MATERIALS[id].title))))
+    slide('Logo', 'onelogo', null, mark('one'), h('p.note', null, 'The wordmark is our only logo. Do not redraw it, outline it, stretch it or set it in another font.')),
+    slide('Clear space', 'clear', null, h('div.zonebox', null, h('i'), mark()), h('p.note', null, 'Keep other things at least one letter “n” away from the logo on every side.')),
+    slide('Logo colours', 'logos', null, h('div.quad', null, tile('main'), tile('second'), tile('light'), h('div.photo', null, photo, mark()))),
+    slide('Logo in place', 'place', ['Position and size are shared by every material.'], h('div.mats', null, ['event', 'price', 'banner'].map(id => sel('logo', h('div.' + id, null, mat(id)), Engine.MATERIALS[id].title))))
   ];
 }
 /* ---- colour ---- */
-const rgbText = c => Color.rgb(c).map(v => Math.round(v * 255)).join(' ');
 function colourSlides() {
-  const pal = h('div.pal', null, Object.keys(ROLES).map(k => { const hexT = h('b'), rgbT = h('span'); follow(() => { hexT.textContent = st.style.colors[k]; rgbT.textContent = 'RGB ' + rgbText(st.style.colors[k]); }); return sel('role:' + k, h('div.' + k, { tabindex: 0, role: 'button', 'aria-label': 'Edit ' + ROLES[k][0] }, h('h3', null, ROLES[k][0]), h('p', null, ROLES[k][1]), hexT, rgbT), ROLES[k][0]); }));
+  const pal = h('div.pal', null, Object.keys(ROLES).map(k => { const hexT = h('span'); follow(() => hexT.textContent = st.style.colors[k]); return sel('role:' + k, h('div.' + k, { tabindex: 0, role: 'button', 'aria-label': 'Edit ' + ROLES[k][0] }, h('h3', null, ROLES[k][0]), hexT, h('p', null, ROLES[k][1])), ROLES[k][0]); }));
+  const tones = h('div.tones'); let tk = '';
+  follow(() => { const c = st.style.colors, k = c.main + c.second + c.accent + c.dark; if (k === tk) return; tk = k; tones.replaceChildren(...['main', 'second', 'accent', 'dark'].map(r => h('div', null, Color.mono(c[r]).map(v => h('button', { type: 'button', 'data-sel': 'swatch:' + v, 'data-name': v, 'aria-label': `${ROLES[r][0]} tone ${v}`, style: { background: v, color: inkOn(v) } }, v))))); });
   const list = h('div.list'); let key = '';
-  follow(() => { const c = st.style.colors, k = [c[st.base], c.light, st.wheel, st.base, st.keep].join(); if (k === key) return; key = k; list.replaceChildren(...schemes().map(r => h('div.sch', null, h('div', null, h('h3', null, r.n), h('p', null, r.t)), h('div.sws', null, r.lead && h('i', { style: { background: r.lead } }), r.set.map(v => h('button', { type: 'button', 'data-sel': 'swatch:' + v, 'data-name': v, 'aria-label': 'Pick ' + v, style: { background: v, color: inkOn(v) } }, v))), h('button.use', { type: 'button', onclick: () => useSet(r), 'aria-label': 'Use set: ' + r.n }, 'Use set')))); });
-  const pairs = h('div.pairs'); let pk = ''; follow(() => { const c = st.style.colors, k = JSON.stringify([c, st.style.pairsOff]); if (k === pk) return; pk = k; pairs.replaceChildren(...Engine.pairs(st.style).map(p => h('div' + (p.on ? '' : '.off'), { 'data-sel': 'pair:' + p.key, 'data-name': `${ROLES[p.ink][0]} on ${ROLES[p.bg][0].toLowerCase()}`, tabindex: 0, role: 'button', style: { background: c[p.bg], color: c[p.ink] } }, h('b', null, 'we are open'), h('span', { style: { color: inkOn(c[p.bg]) } }, `${p.ratio.toFixed(1)} : 1`, h('em', null, p.level === 'no' ? 'too weak' : !p.on ? 'switched off' : p.level === 'large' ? 'large text only' : 'any text'))))); });
+  follow(() => { const c = st.style.colors, k = [c[st.base], c.light, st.wheel, st.base, st.keep].join(); if (k === key) return; key = k; list.replaceChildren(...schemes().map(r => h('div.sch', null, h('h3', null, r.n), h('div.sws', null, r.lead && h('i', { style: { background: r.lead } }), r.set.map(v => h('button', { type: 'button', 'data-sel': 'swatch:' + v, 'data-name': v, 'aria-label': 'Pick ' + v, style: { background: v, color: inkOn(v) } }, v))), h('button.use', { type: 'button', onclick: () => useSet(r), 'aria-label': 'Use set: ' + r.n }, 'Use')))); });
+  const pairs = h('div.pairs'); let pk = ''; follow(() => { const c = st.style.colors, k = JSON.stringify([c, st.style.pairsOff]); if (k === pk) return; pk = k; pairs.replaceChildren(...Engine.pairs(st.style).map(p => h('div' + (p.on ? '' : '.off'), { 'data-sel': 'pair:' + p.key, 'data-name': `${ROLES[p.ink][0]} on ${ROLES[p.bg][0].toLowerCase()}`, tabindex: 0, role: 'button', style: { background: c[p.bg], color: c[p.ink] } }, h('b', null, 'lunch of the week'), h('span', { style: { color: inkOn(c[p.bg]) } }, p.ratio.toFixed(1), h('em', null, p.level === 'no' ? 'Too weak' : !p.on ? 'Switched off' : p.level === 'large' ? 'Large text' : 'Any text'))))); });
   return [
-    slide('Palette', 'palette', pal),
-    slide('Matching colours', 'match', h('div.side', null, h('h2', null, 'Matching colours'), h('p', null, 'Drag the wheel to turn the base colour. Click any swatch to use it.'), sel('wheel', wheelView(), 'Colour wheel')), list),
-    slide('Text and background', 'pairing', title('Text and background', 'Small text needs 4.5 : 1, large text 3 : 1. Click a pair to allow it or switch it off.'), pairs)
+    slide('Palette', 'palette', ['One colour leads. Everything else stays quiet so the main colour can be loud.', 'Click a colour to change it.'], pal),
+    slide('Matching colours', 'match', ['Drag the wheel to turn the base colour. Click a swatch to use it, or take a whole set.'], sel('wheel', wheelView(), 'Colour wheel'), list),
+    slide('Tones', 'toning', ['Lighter and darker steps of each colour, for charts, forms and the website.'], tones),
+    slide('Colour pairs', 'pairing', ['Small text needs 4.5, large text 3. Pairs that are too weak are never used.', 'Click a pair to allow it or switch it off.'], pairs)
   ];
 }
 const fitText = c => st.keep ? Color.readable(c, st.style.colors.light) : c;
@@ -74,37 +79,39 @@ function wheelView() {
 }
 /* ---- type ---- */
 function typeSlides() {
-  const face = (cls, name, use, abc) => h('div.' + cls, null, h('b', null, 'Aa'), h('div', null, h('h3', null, name), h('p', null, use), h('p.abc', null, abc)));
-  return [slide('Typefaces', 'type', face('heavy', 'Block Berthold Heavy', 'Menu headings and short lowercase names', 'abcdefghijklmnopqrstuvwxyz 0123456789'), face('reg', 'Block Berthold', 'Headlines, dish names, prices', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789'), face('arial', 'Arial', 'Everything you read: details, menus, price lists', 'Aa Bb Cc Dd Ee Ff Gg Hh Ii Jj Kk Ll Mm Nn Oo Pp Qq')),
-    slide('Type in use', 'inuse', back2('main'), ed('h2', 'typeHead', 'Headline'), ed('p', 'typeText', 'Text'))];
+  const tags = (...t) => h('span.tags', null, t.map(v => h('i', null, v))), big = h('div.huge'); follow(() => big.textContent = st.style.text.typeHead);
+  return [slide('Fonts', 'fonts', ['Block Berthold is loud, so it says few words at a large size. Arial does the reading.'], h('div.names', null, h('p.heavy', null, 'Block Heavy', tags('Menu', 'Short names')), h('p.reg', null, 'Block Berthold', tags('Headlines', 'Dishes', 'Prices')), h('p.arial', null, 'Arial', tags('Details', 'Lists', 'Everything small')))),
+    slide('Hierarchy', 'levels', null, h('div.lv', null, h('span', null, 'Headline. Block Berthold, line height 0.9'), ed('p.h1', 'typeHead', 'Headline'), h('span', null, 'Lead. Arial, line height 1.2'), ed('p.h2', 'typeText', 'Text'), h('span', null, 'Body. Arial, line height 1.4'), h('div.h3', null, h('p', null, 'No meat, no fish. Eggs and dairy are on the menu. Ask us about anything else.'), h('p', null, 'Coworking passes run from one day to a month. Coffee is not included, but it is close.')))),
+    slide('Headline', 'crop', null, big, h('p.note', null, 'Set headlines tight and big. They can run off the edge when the word is still easy to read.'))];
 }
 /* ---- photo ---- */
 function photoSlides() {
-  const plain = { ...DEFAULT, photo: DEFAULT.photo }, W = 640, H = 860, one = (s, k, w, hh, label) => draw2(w, hh, x => Engine.photo(x, s(), images[k()], 0, 0, w, hh, { fy: Engine.PHOTOS[k()].fy ?? 0.55 }), label);
-  const rest = ['bananabread', 'icedlatte', 'oats', 'focaccia'];
-  return [slide('Photo treatment', 'photos', h('div.txt', null, h('h2', null, 'Photo'), ed('p', 'photo', 'Photo direction')), sel('photo', h('figure', null, one(() => plain, () => st.shot, W, H, 'Original'), h('figcaption', null, 'Original')), 'Original'), sel('photo', h('figure', null, one(() => st.style, () => st.shot, W, H, 'Treated'), h('figcaption', null, 'With our treatment')), 'Treated')),
-    slide('Photo set', 'set', rest.map(k => sel('shot:' + k, one(() => st.style, () => k, 480, 1080, Engine.PHOTOS[k].name), Engine.PHOTOS[k].name)))];
+  const plain = { ...DEFAULT, photo: DEFAULT.photo }, one = (s, k, w, hh, label) => draw2(w, hh, x => Engine.photo(x, s(), images[k()], 0, 0, w, hh, { fy: Engine.PHOTOS[k()].fy ?? 0.55 }), label);
+  const cell = (k, hh) => sel('shot:' + k, h('div', null, one(() => st.style, () => k, 440, hh, Engine.PHOTOS[k].name)), Engine.PHOTOS[k].name);
+  return [slide('Photo direction', 'stand', null, ed('p.big', 'photo', 'Photo direction')),
+    slide('Our photos', 'mosaic', null, h('p.note', null, 'Daylight, wood and woven textures, hands in the frame. One dish per photo.'), h('div.cols', null, h('div', null, cell('icedlatte', 560), cell('focaccia', 408)), h('div', null, cell('caponata', 408), cell('oats', 560)), h('div', null, cell('bananabread', 484), cell('mangochia', 484)))),
+    slide('Photo treatment', 'treat', ['Only light and colour change. The dish is never redrawn.'], h('div.two', null, sel('photo', h('figure', null, one(() => plain, () => st.shot, 914, 800, 'Original'), h('figcaption', null, 'Original')), 'Original'), sel('photo', h('figure', null, one(() => st.style, () => st.shot, 914, 800, 'Treated'), h('figcaption', null, 'Ours')), 'Treated')))];
 }
 /* ---- graphics ---- */
 const PATTERNS = [['none', 'Plain'], ['water', 'Water'], ['pebbles', 'Pebbles'], ['letters', 'Logo']];
 function graphicsSlides() {
-  const tiles = PATTERNS.map(([v, t]) => { const b = h('button.pat', { type: 'button', onclick: () => change(s => s.art.pattern = v) }, draw2(480, 760, x => Engine.ground(x, { ...st.style, art: { ...st.style.art, pattern: v } }, 'main', 480, 760), t), h('span', null, t)); follow(() => b.setAttribute('aria-pressed', String(st.style.art.pattern === v))); return sel('art', b, t); });
-  const icons = draw2(620, 260, x => { const s = st.style, col = Engine.ink(s, 'second', true); Engine.icon.back = s.colors.second; if (s.art.icons === 'none') { x.fillStyle = col; x.font = '34px Arial, Arimo, sans-serif'; x.fillText('No icons, words only', 60, 142); } else ['date', 'time', 'place'].forEach((k, i) => Engine.icon(x, k, 60 + i * 190, 70, 120, col, s.art.icons)); }, 'Icons');
-  const shade = draw2(620, 560, x => { const s = st.style; Engine.photo(x, s, images.cappuccino, 0, 0, 620, 560, { fy: 0.45 }); Engine.tint(x, s, 620, 230, 560, '#000000', 0.75); x.fillStyle = s.colors.light; x.font = '64px "Block Berthold"'; x.fillText('cappuccino', 40, 510); }, 'Shade under text');
-  return [slide('Patterns', 'patterns', title('Backgrounds and patterns', 'Click a background to use it everywhere.'), h('div.tiles', null, tiles)),
-    slide('Details', 'details', title('Details'), h('div.cells', null, sel('art', h('div.second', null, icons, h('span', null, 'Icons')), 'Icons'), sel('art', h('div.tagcell', null, h('b', null, '2000 rs'), h('span', null, 'Price tag')), 'Price tag'), sel('art', h('div.round', null, h('i'), h('span', null, 'Corner radius')), 'Corner radius'), sel('art', h('div.shade', null, shade), 'Shade under text')))];
+  const tiles = PATTERNS.map(([v, t]) => { const b = h('button.pat', { type: 'button', onclick: () => change(s => s.art.pattern = v) }, draw2(440, 720, x => Engine.ground(x, { ...st.style, art: { ...st.style.art, pattern: v } }, 'main', 440, 720), t), h('span', null, t)); follow(() => b.setAttribute('aria-pressed', String(st.style.art.pattern === v))); return sel('art', b, t); });
+  const icons = draw2(600, 300, x => { const s = st.style, col = Engine.ink(s, 'second', true); Engine.icon.back = s.colors.second; if (s.art.icons === 'none') { x.fillStyle = col; x.font = '34px Arial, Arimo, sans-serif'; x.fillText('No icons, words only', 135, 170); } else ['date', 'time', 'place'].forEach((k, i) => Engine.icon(x, k, 78 + i * 164, 92, 116, col, s.art.icons)); }, 'Icons');
+  const shade = draw2(600, 890, x => { const s = st.style; Engine.photo(x, s, images.cappuccino, 0, 0, 600, 890, { fy: 0.45 }); Engine.tint(x, s, 600, 500, 890, '#000000', 0.75); x.fillStyle = s.colors.light; x.font = '84px "Block Berthold"'; x.fillText('cappuccino', 36, 846); }, 'Shade under text');
+  return [slide('Backgrounds', 'patterns', ['Click a background to use it everywhere.'], h('div.tiles', null, tiles)),
+    slide('Details', 'details', null, h('div.cells', null, sel('art', h('div.icons', null, icons, h('span', null, 'Icons')), 'Icons'), sel('art', h('div.tagcell', null, h('b', null, '2000 rs'), h('span', null, 'Price tag')), 'Price tag'), sel('art', h('div.round', null, h('i'), h('span', null, 'Corner radius')), 'Corner radius'), sel('art', h('div.shade', null, shade), 'Shade under text')))];
 }
 /* ---- layout ---- */
 function layoutSlides() {
   const guide = id => { const M = Engine.MATERIALS[id], g = h('i.guide'), d = sel('grid', h('div.' + id, null, mat(id), g), M.title); follow(() => { const m = Math.max(st.style.grid.margin, id === 'banner' ? 2.5 : 0); g.hidden = !st.guides; g.style.inset = `${m * M.W / M.H}% ${m}%`; }); return d; };
-  return [slide('Grid', 'grid', title('Layout', 'One set of margins, spacing and alignment for every format.'), h('div.mats', null, guide('dish'), guide('banner'))),
-    slide('Same grid, other formats', 'grid2', h('div.mats', null, ['event', 'menu', 'price'].map(id => sel('grid', h('div.' + id, null, mat(id)), Engine.MATERIALS[id].title))))];
+  return [slide('Grid', 'grid', ['One set of margins, spacing and alignment for every format.'], h('div.mats', null, guide('dish'), guide('banner'))),
+    slide('Same grid, other formats', 'grid2', null, h('div.mats', null, ['event', 'menu', 'price'].map(id => sel('grid', h('div.' + id, null, mat(id)), Engine.MATERIALS[id].title))))];
 }
 /* ---- materials ---- */
 function useSlides() {
   const m = id => sel('mat:' + id, h('div.' + id, null, mat(id)), Engine.MATERIALS[id].title);
-  return [slide('Materials', 'six', h('div.a', null, ['dish', 'event', 'notice', 'menu'].map(m)), h('div.b', null, ['price', 'banner'].map(m))),
-    slide('Stories on a phone', 'phones', [['A', 'Name only'], ['B', 'Logo and name'], ['C', 'Colour fade'], [null, 'Announcement']].map(([l, t]) => phone(l, t)))];
+  return [slide('Post, story, banner', 'usea', null, h('div.mats', null, ['dish', 'event', 'banner'].map(m))), slide('Print', 'useb', null, h('div.mats', null, ['notice', 'menu', 'price'].map(m))),
+    slide('Stories on a phone', 'phones', null, h('div.mats', null, [['A', 'Name only'], ['B', 'Logo and name'], ['C', 'Colour fade'], [null, 'Announcement']].map(([l, t]) => phone(l, t))))];
 }
 function phone(l, t) {
   const av = h('i.av', null, mark()), pct = v => v / 19.2 + '%', top = h('div.zone', { style: { top: 0, height: pct(Engine.SAFE_TOP) } }), low = h('div.zone', { style: { bottom: 0, height: pct(Engine.SAFE_BOTTOM) } }, 'keep free of text'), cap = h('p', null, t);
@@ -123,5 +130,9 @@ function versionSlides() {
   return [{ name: list.length ? 'Approved versions' : 'No approved version yet', auto: true, el: h('section.slide.auto', null, list.length ? list.map(v => { const s = sane(v.style); return column('Version ' + v.n, (v.id === st.current ? 'In use. ' : '') + 'Approved ' + day(v.at), () => s, 'version:' + v.id); }) : h('p.none', null, 'Press Approve when the style feels right. The approved style is kept here as version 1.')) }];
 }
 
+// The whole book on one board: a row per section, each opened by a divider.
+function boardSlides() { return SECTIONS.flatMap(([id, name, make], r) => [...(id === 'core' ? [] : [{ ...divider(r + 1, name), at: 0 }]), ...make().map((f, i) => ({ ...f, at: i }))].map(f => ({ ...f, row: id }))); }
+
 const SECTIONS = [['core', 'Core', coreSlides], ['voice', 'Voice', voiceSlides], ['logo', 'Logo', logoSlides], ['colour', 'Colour', colourSlides], ['type', 'Type', typeSlides], ['photo', 'Photo', photoSlides], ['graphics', 'Graphics', graphicsSlides], ['layout', 'Layout', layoutSlides], ['use', 'Materials', useSlides]];
+const HOME = ['overview', 'Overview', boardSlides];
 const EXTRA = [['compare', 'Compare', compareSlides], ['versions', 'Versions', versionSlides]];

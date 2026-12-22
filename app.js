@@ -1,6 +1,6 @@
 'use strict';
 // The frame: sections on the left, slides on the canvas, settings on the right.
-const ALL = [...SECTIONS, ...EXTRA], view = $('#view'), world = $('#world'), phoneUi = matchMedia('(max-width:820px)');
+const ALL = [HOME, ...SECTIONS, ...EXTRA], view = $('#view'), world = $('#world'), phoneUi = matchMedia('(max-width:820px)');
 let z = 0.5, frames = [];
 
 /* ---- repainting ---- */
@@ -16,12 +16,14 @@ function markSel() { world.querySelectorAll('.is').forEach(e => e.classList.remo
 /* ---- canvas ---- */
 function build() {
   live.canvas = []; into = 'canvas'; frames = ALL.find(s => s[0] === st.section)[2]();
-  world.replaceChildren(...frames.map((f, i) => f.box = h('div.fr', null, h('button.cap', { type: 'button', onclick: () => reveal(i) }, f.name), h('div.clip', null, f.el)))); setZoom(st.zoom);
+  const board = st.section === 'overview', box = (f, i) => f.box = h('div.fr', null, h('button.cap', { type: 'button', onclick: () => board ? go(f.row, f.at) : reveal(i) }, f.name), h('div.clip', null, f.el)); world.className = board ? 'board' : '';
+  if (board) { frames.forEach(f => f.el.inert = true); world.replaceChildren(...SECTIONS.map(([id]) => h('div.line', null, frames.map((f, i) => f.row === id && box(f, i))))); } else world.replaceChildren(...frames.map(box));
+  st.zoom = 0; setZoom(0);
 }
-function fit() { return phoneUi.matches ? (view.clientWidth - 24) / 1920 : Math.max(0.12, Math.min((view.clientWidth - 96) / 1920, (view.clientHeight - 120) / 1080)); }
+function fit() { if (st.section === 'overview') return Math.max(phoneUi.matches ? 0.09 : 0.06, (view.clientWidth - (phoneUi.matches ? 24 : 96) - 4 * 16) / (5 * 1920)); return phoneUi.matches ? (view.clientWidth - 24) / 1920 : Math.max(0.12, Math.min((view.clientWidth - 96) / 1920, (view.clientHeight - 120) / 1080)); }
 // zoom 0 means "fit the slide". The point under the pointer stays where it is.
 function setZoom(v, x = view.clientWidth / 2, y = 60) {
-  const old = z; st.zoom = v; z = v ? Math.min(2, Math.max(0.1, v)) : fit(); const ax = (view.scrollLeft + x) / old, ay = (view.scrollTop + y) / old;
+  const old = z; st.zoom = v; z = v ? Math.min(2, Math.max(0.04, v)) : fit(); const ax = (view.scrollLeft + x) / old, ay = (view.scrollTop + y) / old;
   world.style.setProperty('--z', z); for (const f of frames) if (f.box) { const w = f.auto ? f.el.offsetWidth : 1920, hh = f.auto ? f.el.offsetHeight : 1080, c = f.box.lastChild; c.style.width = w * z + 'px'; c.style.height = hh * z + 'px'; }
   if (v) { view.scrollLeft = ax * z - x; view.scrollTop = ay * z - y; } else view.scrollLeft = 0; const o = $('#pct'); if (o) o.textContent = Math.round(z * 100) + '%'; paint();
 }
@@ -32,7 +34,7 @@ const hand = () => view.classList.toggle('hand', st.hand || space);
 view.addEventListener('pointerdown', e => { if (!(st.hand || space || e.button === 1) || e.pointerType === 'touch') return; e.preventDefault(); e.stopPropagation(); drag = [e.clientX, e.clientY, view.scrollLeft, view.scrollTop]; view.setPointerCapture(e.pointerId); }, true);
 view.addEventListener('pointermove', e => { if (!drag) return; view.scrollLeft = drag[2] - e.clientX + drag[0]; view.scrollTop = drag[3] - e.clientY + drag[1]; });
 for (const n of ['pointerup', 'pointercancel']) view.addEventListener(n, () => setTimeout(() => drag = null));
-view.addEventListener('click', e => { if (st.hand || space || drag || e.target.closest('.cap,.use')) return; const t = e.target.closest('[data-sel]'); select(t ? t.dataset.sel : ''); });
+view.addEventListener('click', e => { if (st.hand || space || drag || e.target.closest('.cap,.use')) return; if (e.target.closest('.idx')) return go('overview'); if (st.section === 'overview') { const f = frames.find(f => f.box.contains(e.target)); if (f) go(f.row, f.at); return; } const t = e.target.closest('[data-sel]'); select(t ? t.dataset.sel : ''); });
 view.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.sel && e.target.getAttribute('role') === 'button') { e.preventDefault(); select(e.target.dataset.sel); } });
 new ResizeObserver(() => { if (!st.zoom) setZoom(0); else paint(); }).observe(view);
 
@@ -48,10 +50,10 @@ addEventListener('hashchange', () => { const id = location.hash.slice(1); if (AL
 
 /* ---- left ---- */
 function drawLeft() {
-  const item = ([id, t]) => [h('button.sec', { type: 'button', 'aria-current': id === st.section ? 'page' : null, onclick: () => go(id) }, ico(id), t), id === st.section && frames.length > 1 && h('div.layers', null, frames.map((f, i) => h('button', { type: 'button', onclick: () => reveal(i) }, f.name)))];
+  const item = ([id, t]) => [h('button.sec', { type: 'button', 'aria-current': id === st.section ? 'page' : null, onclick: () => go(id) }, ico(id), t), id === st.section && id !== 'overview' && frames.length > 1 && h('div.layers', null, frames.map((f, i) => h('button', { type: 'button', onclick: () => reveal(i) }, f.name)))];
   const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: openFile }), pop = h('div.pop', { hidden: true }, [['Save style file', saveFile], ['Open style file', () => file.click()], ['Save draft as variant', addVariant], ['Present brandbook', present]].map(([t, f]) => h('button', { type: 'button', onclick: () => { pop.hidden = true; f(); } }, t)));
   const top = h('button.file', { type: 'button', 'aria-label': 'Menu', 'aria-expanded': 'false', onclick: () => { pop.hidden = !pop.hidden; top.setAttribute('aria-expanded', String(!pop.hidden)); } }, mark(), ico('menu'));
-  const nav = $('#left nav')?.scrollLeft || 0; $('#left').replaceChildren(h('header', null, top, pop, file, h('p')), h('nav', { 'aria-label': 'Sections' }, h('h3', null, 'Brandbook'), SECTIONS.map(item), h('h3', null, 'Style'), EXTRA.map(item)));
+  const nav = $('#left nav')?.scrollLeft || 0; $('#left').replaceChildren(h('header', null, top, pop, file, h('p')), h('nav', { 'aria-label': 'Sections' }, item(HOME), h('h3', null, 'Brandbook'), SECTIONS.map(item), h('h3', null, 'Style'), EXTRA.map(item)));
   $('#left nav').scrollLeft = nav; if (phoneUi.matches) $('#left [aria-current]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
 }
 addEventListener('pointerdown', e => { const p = $('.pop'); if (p && !p.hidden && !e.target.closest('header')) p.hidden = true; });
@@ -67,7 +69,7 @@ function drawPanel() {
 }
 
 /* ---- materials strip and toolbar ---- */
-const stripOn = () => st.strip && !['use', 'compare', 'versions'].includes(st.section);
+const stripOn = () => st.strip && !['overview', 'use', 'compare', 'versions'].includes(st.section);
 function drawStrip() {
   const box = $('#strip'), on = stripOn(); if (box.hidden === !on && box.childElementCount) return; box.hidden = !on; live.strip = []; if (!on) { box.replaceChildren(); return; }
   box.replaceChildren(...Engine.SIX.map(id => { const M = Engine.MATERIALS[id]; return h('button', { type: 'button', title: M.title, 'aria-label': 'Open ' + M.title, style: { aspectRatio: M.W + '/' + M.H }, onclick: () => { go('use'); select('mat:' + id); } }, mat(id)); }));
@@ -80,7 +82,7 @@ function drawTools() {
 
 /* ---- presenting ---- */
 function present() {
-  live.show = []; into = 'show'; const list = SECTIONS.flatMap(s => s[2]()); into = 'canvas'; let i = 0; const box = h('div.stage'), n = h('span');
+  live.show = []; into = 'show'; const list = SECTIONS.flatMap(([id, n, make], r) => [...(id === 'core' ? [] : [divider(r + 1, n)]), ...make()]); into = 'canvas'; let i = 0; const box = h('div.stage'), n = h('span');
   const size = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080); box.style.setProperty('--z', k); box.style.width = 1920 * k + 'px'; box.style.height = 1080 * k + 'px'; };
   const to = v => { i = Math.min(list.length - 1, Math.max(0, v)); list[i].el.inert = true; box.replaceChildren(list[i].el); n.textContent = `${i + 1} / ${list.length}`; size(); paint(); };
   openBox(h('div.show', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Brandbook' }, box, h('div.bar', null, h('button', { type: 'button', onclick: () => to(i - 1) }, 'Back'), n, h('button.go', { type: 'button', onclick: () => to(i + 1) }, 'Next'), h('button', { type: 'button', onclick: closeBox }, 'Close')))); $('#modal').className = 'dark'; present.key = e => { if (['ArrowRight', 'ArrowDown', 'PageDown'].includes(e.key)) to(i + 1); if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) to(i - 1); }; present.size = () => { size(); paint(); }; to(0);
@@ -103,8 +105,8 @@ addEventListener('keyup', e => { if (e.key === ' ') { space = false; hand(); } }
 const wait = (p, ms) => Promise.race([Promise.resolve(p).catch(() => null), new Promise(r => setTimeout(r, ms, null))]);
 async function start() {
   await Promise.all([wait(Promise.all(['20px "Block Berthold"', '20px "Block Berthold Heavy"', '20px Arimo', '700 20px Arimo'].map(f => document.fonts.load(f))), 5000), ...Object.keys(Engine.PHOTOS).map(k => wait(new Promise((ok, no) => { const i = new Image(); i.onload = () => { images[k] = i; ok(); }; i.onerror = no; i.src = `img/${k}.jpg`; }), 15000))]);
-  if (db) try { const d = await db.doc('drafts/main').get(); if (d.exists) { st.style = sane(d.data().style); st.sample = saneSample(d.data().sample); } st.ready = true; } catch (e) { say('The saved draft could not be read, so changes are not saved now. Save a style file before you close the page.'); }
-  drawTools(); const id = { materials: 'use', stories: 'use' }[location.hash.slice(1)] || location.hash.slice(1); go(ALL.some(s => s[0] === id) ? id : 'core');
+  if (db) try { const d = await db.doc('drafts/main').get(); if (d.exists) { st.style = sane(d.data().style); if (!d.data().look) modern(st.style); st.sample = saneSample(d.data().sample); } st.ready = true; } catch (e) { say('The saved draft could not be read, so changes are not saved now. Save a style file before you close the page.'); }
+  drawTools(); const id = { materials: 'use', stories: 'use' }[location.hash.slice(1)] || location.hash.slice(1); go(ALL.some(s => s[0] === id) ? id : 'overview');
   if (!db) return say('This browser does not allow saving. Use “Save style file” in the menu.');
   const again = () => { if (st.section === 'compare' || st.section === 'versions') { const s = st.sel; build(); st.sel = s; drawPanel(); } refresh(); };
   db.collection('variants').onSnapshot(q => { st.variants = q.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => a.at - b.at); again(); }); db.collection('versions').onSnapshot(q => { st.versions = q.docs.map(d => ({ ...d.data(), id: d.id })); again(); }); db.doc('style/current').onSnapshot(d => { st.current = d.exists ? d.data().version : null; again(); });

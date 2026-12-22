@@ -7,6 +7,7 @@ function h(tag, props, ...kids) {
 }
 const svg = html => { const d = document.createElement('div'); d.innerHTML = html; return d.firstElementChild; }; // fixed drawings only
 const ICONS = {
+  overview: '<rect x="2.5" y="3" width="4.500" height="3"/><rect x="9" y="3" width="4.500" height="3"/><rect x="2.500" y="10" width="4.500" height="3"/><rect x="9" y="10" width="4.500" height="3"/>',
   core: '<circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="1.5"/>', voice: '<path d="M2.5 3.500h11v7h-6l-3 2.500v-2.500h-2z"/>', logo: '<path d="M8 2.5 13.5 8 8 13.5 2.5 8z"/>',
   colour: '<path d="M8 2.200s4.3 4.4 4.3 7.300a4.3 4.3 0 0 1-8.6 0C3.7 6.6 8 2.2 8 2.200z"/>', type: '<path d="M3 4.500v-1.500h10v1.500M8 3v10M6.2 13h3.6"/>', photo: '<rect x="2.5" y="3" width="11" height="10" rx="1"/><circle cx="6" cy="6.5" r="1"/><path d="m3 12 3.5-3 2 1.5 2-2.5 3 3"/>',
   graphics: '<path d="M2 5.500c2-2 4 2 6 0s4 2 6 0M2 10.500c2-2 4 2 6 0s4 2 6 0"/>', layout: '<path d="M5 2v12M11 2v12M2 5h12M2 11h12"/>', use: '<rect x="2.5" y="2.5" width="4.5" height="6"/><rect x="9" y="2.5" width="4.5" height="4"/><rect x="2.5" y="10.5" width="4.5" height="3"/><rect x="9" y="8.5" width="4.5" height="5"/>',

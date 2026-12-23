@@ -56,7 +56,7 @@ const postView = () => mocked() ? board('onepost', h('div.left', null, device(1.
 const storyView = () => board('stories', [['A', 'Name only'], ['B', 'Logo and name'], ['C', 'Colour fade']].map(([l, t]) => { const cap = h('p.capt'), M = Engine.MATERIALS.story; follow(() => { const on = st.style.story === l; cap.classList.toggle('on', on); cap.textContent = t + (on ? ', in use' : ''); }); return sel('story:' + l, h('div', null, mocked() ? device(1.1, storyScreen(l)) : h('div.st0', null, mat('story', () => st.style, () => content(true), l)), cap), t); }));
 const eventView = () => mocked() ? scene('hand', storyScreen(null), 393, 852) : flat('event');
 const profileView = () => mocked() ? scene('table', profileScreen(), 393, 852) : board('wall', ground('main'), device(1.12, profileScreen()), h('div.tiles', null, Engine.FEED.map((f, i) => sel('tile:' + i, h('div', null, tileOf(i, 'Post ' + (i + 1))), 'Post ' + (i + 1)))));
-const posterView = () => mocked() ? scene('wall', draw2(1240, 1930, x => Engine.MATERIALS.notice.draw(x, st.style, content().notice, 1240, 1930), 'Poster'), 1240, 1930) : flat('notice');
+const posterView = () => mocked() ? scene('wall', draw2(1240, 1930, x => (Engine.layouts[st.style.layout]?.notice || Engine.MATERIALS.notice.draw)(x, st.style, content().notice, 1240, 1930, undefined, undefined, images), 'Poster'), 1240, 1930) : flat('notice');
 // The whole sheet, and its upper part close to printed size.
 const sheet = id => board('sheet', h('div.page', null, mat(id)), h('div.zoom', null, mat(id)));
 const bannerView = () => board('flat', h('div.banner', null, mat('banner')));

@@ -28,15 +28,16 @@ const photoPick = (k, n) => pick('Photo', PHOTO_OPTS, () => st.sample[k], x => c
 const show = () => group('', seg([['mock', 'Mockup'], ['flat', 'Design']], () => st.show, v => { st.show = v; build(); refresh(); }, 'View'));
 const sizes = (id, head, text) => group('Size', head && num(head, 'size', id + 'Head', 50, 140, '%'), text && num(text, 'size', id + 'Text', 60, 160, '%'));
 const word = () => h('div.col', null, h('span', null, 'Headline'), seg([['Lunch', 'Lunch'], ['Dish', 'Dish'], ['Drink', 'Drink']], () => st.sample.word, x => change((_, c) => c.word = x), 'Headline word'));
-const align = () => segRow('Alignment', 'grid', 'align', ALIGN);
+const classic = () => st.style.layout === 'classic', align = () => classic() && segRow('Alignment', 'grid', 'align', ALIGN); // The other compositions set their own axis.
+const compose = () => { const v = pick('Layout', LAYOUTS, () => st.style.layout, x => { change(s => s.layout = x); drawPanel(); refresh(); }); return group('Composition', v, num('Paper', 'art', 'paper', 0, 100, '%', 5)); };
 const shade = () => num('Shade', 'art', 'tint', 0, 100, '%', 5);
 const zones = () => sw('Areas Instagram covers', () => st.zones, x => { st.zones = x; refresh(); });
-const overlap = () => sw('Dish overlaps the headline', () => st.style.grid.overlap, v => change(s => s.grid.overlap = v));
+const overlap = () => classic() && sw('Dish overlaps the headline', () => st.style.grid.overlap, v => change(s => s.grid.overlap = v));
 const resets = (label, ...keys) => h('button', { type: 'button', onclick: () => change(s => keys.forEach(k => s[k] = clone(DEFAULT[k]))) }, label);
 
 // One entry per view, in the order of the list on the left.
 const PANELS = {
-  all: () => [wadaPanel(), roleList(), group('Type', num('Headlines', 'type', 'headSize', 60, 130, '%'), num('Text', 'type', 'textSize', 70, 140, '%')), group('Layout', num('Margins', 'grid', 'margin', 2, 9, '%', 0.5), num('Spacing', 'grid', 'gap', 0.6, 1.6, '×', 0.1), align())],
+  all: () => [compose(), wadaPanel(), roleList(), group('Type', num('Headlines', 'type', 'headSize', 60, 130, '%'), num('Text', 'type', 'textSize', 70, 140, '%')), group('Layout', num('Margins', 'grid', 'margin', 2, 9, '%', 0.5), num('Spacing', 'grid', 'gap', 0.6, 1.6, '×', 0.1), align())],
   colour(s) {
     const [t, v] = s.split(/:(.*)/);
     if (t === 'swatch') return [colourTabs(), group('Picked colour', h('div.picked', { style: { background: v, color: inkOn(v) } }, v), h('span.lab', null, 'Use as'), useAs(v)), roleList()];
@@ -55,22 +56,22 @@ const PANELS = {
   },
   headlines: () => [group('Block Berthold', num('Size', 'type', 'headSize', 60, 130, '%'), num('Line height', 'type', 'headLh', 0.75, 1.2, '', 0.01), num('Letters', 'type', 'headTrack', -5, 8, '', 0.5), num('Words', 'type', 'headWord', -20, 10, '', 1), segRow('Case', 'type', 'headCase', [['typed', 'As typed'], ['lower', 'lower'], ['upper', 'UPPER']])), group('Sample', words('Headline', 'typeHead', 1)), group('', resets('Reset type', 'type'))],
   text: () => [group('Arial', num('Size', 'type', 'textSize', 70, 140, '%'), num('Line height', 'type', 'textLh', 1.1, 1.8, '', 0.02), num('Letters', 'type', 'textTrack', -3, 6, '', 0.5)), group('Sample', words('Lead', 'typeText', 3)), group('', resets('Reset type', 'type'))],
-  logo: () => [group('On materials', segRow('Position', 'grid', 'logoPos', ALIGN), num('Size', 'grid', 'logoSize', 18, 60, '%')), group('View', sw('Clear space', () => st.space, v => { st.space = v; refresh(); }))],
+  logo: () => [group('On materials', classic() && segRow('Position', 'grid', 'logoPos', ALIGN), num('Size', 'grid', 'logoSize', 18, 60, '%')), group('View', sw('Clear space', () => st.space, v => { st.space = v; refresh(); }))],
   photo: () => [group('', pick('Shown', PHOTO_OPTS, () => st.shot, v => { st.shot = v; refresh(); })), group('Treatment', num('Light', 'photo', 'light', -40, 40), num('Contrast', 'photo', 'contrast', -30, 40), num('Warmth', 'photo', 'warmth', -50, 50), num('Colour', 'photo', 'saturation', -60, 60), resets('Reset treatment', 'photo')), group('Under text', shade())],
-  grid: () => [group('', num('Margins', 'grid', 'margin', 2, 9, '%', 0.5), num('Spacing', 'grid', 'gap', 0.6, 1.6, '×', 0.1), align()), group('Photo', num('Share', 'grid', 'photo', 30, 70, '%'), overlap()), group('View', sw('Show margins', () => st.guides, v => { st.guides = v; refresh(); })), group('', resets('Reset grid', 'grid'))],
+  grid: () => [compose(), group('', num('Margins', 'grid', 'margin', 2, 9, '%', 0.5), num('Spacing', 'grid', 'gap', 0.6, 1.6, '×', 0.1), align()), group('Photo', num('Share', 'grid', 'photo', 30, 70, '%'), overlap()), group('View', sw('Show margins', () => st.guides, v => { st.guides = v; refresh(); })), group('', resets('Reset grid', 'grid'))],
   message: () => [group('', words('What we stand for', 'stand', 3), words('We believe', 'believe', 3), words('We are for', 'people', 3), words('What sets us apart', 'differ', 3), words('We offer', 'offer', 3))],
   voice: () => [1, 2, 3].map(n => group('Trait ' + n, words('Name', 'v' + n, 1), words('We say', `v${n}yes`), words('We do not say', `v${n}no`, 1))),
-  post: () => [show(), group('Content', word(), photoPick('photo', 'name'), field('Name', 'name'), field('Price', 'price')), sizes('dish', 'Headline', 'Name, price'), group('Look', align(), shade(), overlap())],
+  post: () => [show(), group('Content', word(), photoPick('photo', 'name'), field('Name', 'name'), field('Price', 'price')), sizes('dish', 'Headline', 'Name, price'), (classic() || st.style.layout === 'air') && group('Look', align(), shade(), overlap())],
   story: () => [show(), group('Layout', seg([['A', 'Name'], ['B', 'Logo'], ['C', 'Fade']], () => st.style.story, v => change(s => s.story = v), 'Story layout')), group('Content', photoPick('storyPhoto', 'storyName'), field('Name', 'storyName')), sizes('story', 'Name'), group('Look', align(), shade(), zones())],
   event: () => [show(), group('Content', field('Event', 'title'), field('Date', 'date'), field('Time', 'time'), field('Place', 'place')), sizes('event', 'Headline', 'Details'), group('Look', num('Photo', 'grid', 'photo', 30, 70, '%'), align(), zones())],
   profile(s) {
     const i = s.startsWith('tile:') ? +s.slice(5) : -1, f = () => st.sample.feed[i], set = (k, v) => { change((_, c) => c.feed[i][k] = v); drawPanel(); refresh(); };
     return [show(), i < 0 ? group('Posts', hint('Click a post in the grid to change it.')) : group('Post ' + (i + 1), pick('Type', Engine.POSTS, () => f().t, v => set('t', v)), f().t === 'photo' && pick('Photo', PHOTO_OPTS, () => f().img, v => set('img', v)), !['photo', 'dish'].includes(f().t) && pick('Colour', Object.keys(ROLES).map(k => [k, ROLES[k][0]]), () => f().bg, v => set('bg', v))), group('Profile', words('About', 'tagline', 2)), group('', h('button', { type: 'button', onclick: () => change((_, c) => c.feed = clone(SAMPLE.feed)) }, 'Reset grid of posts'))];
   },
-  poster: () => [show(), group('Content', field('Headline', 'head'), field('Text', 'body', 3), field('Small text', 'small', 2)), sizes('notice', 'Headline', 'Text'), group('Look', align(), num('Logo', 'grid', 'logoSize', 18, 60, '%'), num('Gradient', 'art', 'depth', 0, 1, '', 0.1))],
+  poster: () => [show(), group('Content', field('Headline', 'head'), field('Text', 'body', 3), field('Small text', 'small', 2)), sizes('notice', 'Headline', 'Text'), group('Look', align(), num('Logo', 'grid', 'logoSize', 18, 60, '%'), classic() && num('Gradient', 'art', 'depth', 0, 1, '', 0.1))],
   menu: () => [group('Content', hint('One line per item: name | description | price'), field('Food', 'food', 8), field('Drinks', 'drinks', 4), field('Note', 'menuNote', 2)), sizes('menu', 'Title', 'List'), group('Look', num('Spacing', 'grid', 'gap', 0.6, 1.6, '×', 0.1))],
   price: () => [group('Content', field('Intro', 'intro'), hint('One line per pass: name | days | price'), field('Passes', 'passes', 7), field('Note', 'passNote')), sizes('price', 'Title', 'List'), group('Look', num('Spacing', 'grid', 'gap', 0.6, 1.6, '×', 0.1))],
-  banner: () => [group('Content', word(), photoPick('photo', 'name'), field('Name', 'name'), field('Price', 'price')), sizes('banner', 'Headline', 'Name, price'), group('Look', num('Photo', 'grid', 'photo', 38, 70, '%'), align())],
+  banner: () => [group('Content', word(), photoPick('photo', 'name'), field('Name', 'name'), field('Price', 'price')), sizes('banner', 'Headline', 'Name, price'), (classic() || st.style.layout === 'blocks') && group('Look', num('Photo', 'grid', 'photo', 38, 70, '%'), align())],
   compare(s) {
     const v = st.variants.find(x => 'variant:' + x.id === s);
     if (!v) return [group('Compare', hint(`${st.variants.length} of 4 variants saved. Click a column to rename, edit or approve it.`), h('button.go', { type: 'button', disabled: st.variants.length >= 4, onclick: addVariant }, 'Save draft as variant'))];

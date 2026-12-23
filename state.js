@@ -2,6 +2,7 @@
 // The brand being edited, its history, and saving.
 const $ = s => document.querySelector(s), clone = o => JSON.parse(JSON.stringify(o));
 const ROLES = { main: ['Main', 'Signs, posters, big fields'], light: ['Light', 'Paper, text on colour'], second: ['Second', 'Coworking, alternatives'], accent: ['Accent', 'Menu headings, small marks'], dark: ['Dark', 'Text on paper'] };
+const LAYOUTS = [['classic', 'Poster'], ['air', 'Open air'], ['blocks', 'Two blocks'], ['press', 'Letterpress'], ['label', 'Label']];
 const FIGMA = [['Red', '#C53223'], ['Brick', '#9C3632'], ['Blue', '#015FA7'], ['Olive', '#A4AA80'], ['Deep green', '#5D6858'], ['Earth', '#927E6B'], ['Sand', '#D4BFB9'], ['Teal', '#2C7C98']];
 
 // Words of the brandbook. Starting copy is a proposal built from the Figma poster.
@@ -39,10 +40,11 @@ function content(story) {
     menu: { sections: [['food', rows(s.food)], ['drinks', rows(s.drinks)]].filter(x => x[1].length), note: s.menuNote }, price: { intro: s.intro, items: rows(s.passes), note: s.passNote }
   };
 }
-const keep = s => { s.palettes[s.pal] = { colors: clone(s.colors), depth: s.art.depth }; return s; };
-// Switches the whole brand to one of the three main colours. Edits made to the others are kept.
-function usePalette(i) { if (i !== st.style.pal) change(s => { keep(s); s.pal = i; s.colors = clone(s.palettes[i].colors); s.art.depth = s.palettes[i].depth; }); }
-const resetPalette = () => change(s => { const p = DEFAULT.palettes[s.pal]; s.colors = clone(p.colors); s.art.depth = p.depth; });
+const keep = s => { s.palettes[s.pal] = { colors: clone(s.colors), depth: s.art.depth, paper: s.art.paper, layout: s.layout, case: s.type.headCase }; return s; };
+const wear = (s, p) => { s.colors = clone(p.colors); s.art.depth = p.depth; s.art.paper = p.paper; s.layout = p.layout; s.type.headCase = p.case; };
+// Switches the whole brand to one of the options in the header: colours and composition. Edits made to the others are kept.
+function usePalette(i) { if (i === st.style.pal) return; change(s => { keep(s); s.pal = i; wear(s, s.palettes[i]); }); drawPanel(); refresh(); }
+const resetPalette = () => change(s => wear(s, DEFAULT.palettes[s.pal]));
 // Stored data is merged over the defaults and checked before use.
 function sane(s) {
   const d = clone(DEFAULT); if (!s || typeof s !== 'object') return d;
@@ -50,8 +52,8 @@ function sane(s) {
   for (const g of ['grid', 'art', 'photo', 'type', 'size', 'text']) for (const k in d[g]) if (typeof s[g]?.[k] === typeof d[g][k]) d[g][k] = g === 'text' ? s[g][k].slice(0, 400) : s[g][k];
   for (const k in s.pairsOff || {}) if (s.pairsOff[k] === true) d.pairsOff[k] = true;
   if (['A', 'B', 'C'].includes(s.story)) d.story = s.story;
-  if ([1, 2].includes(s.pal)) d.pal = s.pal;
-  d.palettes.forEach((p, i) => { const q = s.palettes?.[i]; if (!q) return; for (const k in p.colors) if (Color.valid(q.colors?.[k])) p.colors[k] = q.colors[k].toUpperCase(); if (q.depth >= 0 && q.depth <= 1) p.depth = q.depth; });
+  if (d.palettes[s.pal]) d.pal = s.pal; if (LAYOUTS.some(l => l[0] === s.layout)) d.layout = s.layout;
+  d.palettes.forEach((p, i) => { const q = s.palettes?.[i]; if (!q) return; for (const k in p.colors) if (Color.valid(q.colors?.[k])) p.colors[k] = q.colors[k].toUpperCase(); if (q.depth >= 0 && q.depth <= 1) p.depth = q.depth; if (q.paper >= 0 && q.paper <= 100) p.paper = q.paper; if (LAYOUTS.some(l => l[0] === q.layout)) p.layout = q.layout; if (['typed', 'lower', 'upper'].includes(q.case)) p.case = q.case; });
   return keep(d);
 }
 function saneSample(s) { const d = clone(SAMPLE); d.feed.forEach((f, i) => { const g = s?.feed?.[i]; if (g && Engine.POSTS.some(p => p[0] === g.t)) f.t = g.t; if (Engine.PHOTOS[g?.img]) f.img = g.img; if (['main', 'second', 'accent', 'light', 'dark'].includes(g?.bg)) f.bg = g.bg; }); for (const k in d) if (typeof d[k] === 'string' && typeof s?.[k] === 'string') d[k] = s[k].slice(0, 3000); if (!Engine.PHOTOS[d.photo]) d.photo = SAMPLE.photo; if (!Engine.PHOTOS[d.storyPhoto]) d.storyPhoto = SAMPLE.storyPhoto; return d; }

@@ -12,6 +12,7 @@ Plain HTML, CSS and JavaScript. There is nothing to build: open `index.html` thr
 | `controls.js` | Sliders, fields, colour picker, dialogs |
 | `app.js` | Canvas, zoom, navigation, presenting |
 | `engine.js` | Draws every material on a canvas |
+| `layouts.js` | The four other compositions: Open air, Two blocks, Letterpress, Label |
 | `color.js` | Colour schemes and contrast |
 | `wada.js` | Colour combinations from Sanzo Wada's book |
 | `store.js` | Keeps everything in the visitor's browser |

@@ -55,8 +55,8 @@ function drawLeft() {
 function drawTop() {
   const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: openFile }), pop = h('div.pop', { hidden: true }, [['Save style file', saveFile], ['Open style file', () => file.click()], ['Save draft as variant', addVariant]].map(([t, f]) => h('button', { type: 'button', onclick: () => { pop.hidden = true; f(); } }, t)));
   const menu = h('button.file', { type: 'button', 'aria-label': 'Menu', 'aria-expanded': 'false', onclick: () => { pop.hidden = !pop.hidden; menu.setAttribute('aria-expanded', String(!pop.hidden)); } }, mark(), ico('menu'));
-  const pals = h('div.pals', { role: 'group', 'aria-label': 'Main colour' }, [0, 1, 2].map(i => { const b = h('button', { type: 'button', onclick: () => usePalette(i) }, String(i + 1));
-    follow(() => { const on = i === st.style.pal, c = on ? st.style.colors.main : st.style.palettes[i].colors.main; b.style.background = c; b.title = `Main colour ${i + 1}, ${c}`; b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', String(on)); }); return b; }));
+  const pals = h('div.pals', { role: 'group', 'aria-label': 'Options' }, st.style.palettes.map((_, i) => { const b = h('button', { type: 'button', onclick: () => usePalette(i) }, String(i + 1));
+    b.className = i < 3 ? '' : 'mix'; follow(() => { const on = i === st.style.pal, p = on ? { colors: st.style.colors, layout: st.style.layout } : st.style.palettes[i], c = p.colors; b.style.background = i < 3 ? c.main : `linear-gradient(to right,${c.main} 0 66%,${c.second} 66% 83%,${c.light} 83%)`; b.style.color = Color.contrast(c.main, '#FFFFFF') >= 2.8 ? '#fff' : '#111'; b.title = `Option ${i + 1}: ${LAYOUTS.find(l => l[0] === p.layout)[1]}, ${c.main}`; b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', String(on)); }); return b; }));
   $('#top').replaceChildren(h('div.a', null, menu, pop, file, h('p')), pals, h('div.b', null, ibtn('undo', 'Undo', () => step('undo', 'redo'), { id: 'undo' }), ibtn('redo', 'Redo', () => step('redo', 'undo'), { id: 'redo' }), h('button.go', { type: 'button', id: 'approve', onclick: () => approve() }, 'Approve')));
 }
 addEventListener('pointerdown', e => { const p = $('.pop'); if (p && !p.hidden && !e.target.closest('#top')) p.hidden = true; });
@@ -103,7 +103,7 @@ $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeB
 
 /* ---- keys ---- */
 addEventListener('keydown', e => {
-  const pal = ['1', '2', '3'].indexOf(e.key), free = !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !e.target.isContentEditable && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName); if (pal >= 0 && free && !$('#modal .box')) return usePalette(pal);
+  const pal = '1234567'.indexOf(e.key), free = !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !e.target.isContentEditable && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName); if (pal >= 0 && free && !$('#modal .box')) return usePalette(pal);
   if (!$('#modal').hidden) { if (e.key === 'Escape') closeBox(); return; }
   const typing = e.target.isContentEditable || /^(text|textarea)$/.test(e.target.type || ''), mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(); if (typing) return;
   if (mod && (k === 'z' || k === 'y')) { e.preventDefault(); e.shiftKey || k === 'y' ? step('redo', 'undo') : step('undo', 'redo'); }

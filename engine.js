@@ -8,13 +8,19 @@ const Engine = (() => {
     colors: { main: '#C53223', second: '#015FA7', accent: '#A1291D', light: '#F5F5F5', dark: '#171C15' },
     // The three main colours to choose from. The one in use lives in colors and art.depth.
     palettes: [
-      { colors: { main: '#C53223', second: '#015FA7', accent: '#A1291D', light: '#F5F5F5', dark: '#171C15' }, depth: 0.9 },
-      { colors: { main: '#738967', second: '#9C3632', accent: '#C53223', light: '#F5F5F5', dark: '#171C15' }, depth: 0 },
-      { colors: { main: '#7F9871', second: '#D4BFB9', accent: '#9C3632', light: '#F5F5F5', dark: '#171C15' }, depth: 0 }
+      // 1 to 3 are the main colours with the first composition. 4 to 7 each bring their own composition, see layouts.js.
+      { colors: { main: '#C53223', second: '#015FA7', accent: '#A1291D', light: '#F5F5F5', dark: '#171C15' }, depth: 0.9, paper: 0, layout: 'classic', case: 'typed' },
+      { colors: { main: '#738967', second: '#9C3632', accent: '#C53223', light: '#F5F5F5', dark: '#171C15' }, depth: 0, paper: 0, layout: 'classic', case: 'typed' },
+      { colors: { main: '#7F9871', second: '#D4BFB9', accent: '#9C3632', light: '#F5F5F5', dark: '#171C15' }, depth: 0, paper: 0, layout: 'classic', case: 'typed' },
+      { colors: { main: '#084733', second: '#F17147', accent: '#F5BE3D', light: '#F8F3E7', dark: '#5A0F08' }, depth: 0, paper: 0, layout: 'air', case: 'upper' },
+      { colors: { main: '#015D2C', second: '#C9B9A6', accent: '#8DB59A', light: '#F3F3EB', dark: '#1B1A17' }, depth: 0, paper: 0, layout: 'blocks', case: 'upper' },
+      { colors: { main: '#C85C43', second: '#251A15', accent: '#8E2A1E', light: '#D3C0A6', dark: '#1A100C' }, depth: 0, paper: 60, layout: 'press', case: 'upper' },
+      { colors: { main: '#A4431C', second: '#2C4630', accent: '#FFA4B0', light: '#E9E2D4', dark: '#33170D' }, depth: 0, paper: 45, layout: 'label', case: 'upper' }
     ],
+    layout: 'classic',
     pairsOff: {},
     grid: { margin: 5, gap: 1, align: 'left', logoPos: 'left', logoSize: 32, photo: 55, overlap: true },
-    art: { depth: 0.9, tint: 85 },
+    art: { depth: 0.9, tint: 85, paper: 0 },
     photo: { light: 0, contrast: 0, warmth: 0, saturation: 0 },
     // Sizes are percentages of the size each material was designed at. Tracking is in hundredths of an em.
     type: { headSize: 100, headLh: 0.86, headTrack: 0, headWord: -9, headCase: 'typed', textSize: 100, textLh: 1.4, textTrack: 0 },
@@ -253,7 +259,8 @@ const Engine = (() => {
   const FEED = [['dish'], ['photo', 'mangochia'], ['logo', '', 'main'], ['words', '', 'light'], ['photo', 'cappuccino'], ['event', '', 'second'], ['photo', 'focaccia'], ['pass', '', 'main'], ['photo', 'bananabread'], ['photo', 'oats'], ['logo', '', 'light'], ['photo', 'icedlatte']].map(([t, img, bg]) => ({ t, img: img || 'caponata', bg: bg || 'main' }));
   const POSTS = [['dish', 'Dish of the week'], ['photo', 'Photo'], ['logo', 'Logo'], ['words', 'Headline'], ['event', 'Announcement'], ['pass', 'Coworking price']];
   function tile(x, s, F, content, images) {
-    const W = 1080, H = 1440, m = 76; if (F.t === 'dish') return dishPost(x, s, content.dish, W, H, images[content.dish.photo]);
+    const W = 1080, H = 1440, m = 76; const L = layouts[s.layout]; if (F.t !== 'photo' && L) return F.t === 'dish' ? L.dish(x, s, content.dish, W, H, images[content.dish.photo], undefined, images) : L.tile(x, s, F, content, W, H, images);
+    if (F.t === 'dish') return dishPost(x, s, content.dish, W, H, images[content.dish.photo]);
     if (F.t === 'photo') return photo(x, s, images[F.img], 0, 0, W, H, { fy: PHOTOS[F.img].fy ?? 0.5 });
     const big = ink(s, F.bg, true, F.bg === 'light' ? 'main' : 'light'), small = ink(s, F.bg, false); ground(x, s, F.bg, W, H); const T = { x: m, max: W - 2 * m, color: big };
     if (F.t === 'logo') logo(x, W * 0.17, H / 2 - W * 0.124, W * 0.66, big, true);
@@ -262,6 +269,7 @@ const Engine = (() => {
     if (F.t === 'pass') { const [n, , p] = content.price.items[0] || ['', '', '']; fit(x, 'CO-WORKING', m, m, W - 2 * m, big); head(x, s, [n, nice(p)].filter(Boolean).join('\n'), { ...T, y: H - m, from: 'bottom', size: 150 }); }
   }
 
+  const layouts = {}; // Other compositions, filled by layouts.js.
   const MATERIALS = {
     dish: { title: 'Dish of the week', format: 'Post, 1080 × 1350', W: 1080, H: 1350, draw: dishPost, img: c => c.dish.photo, data: c => c.dish },
     event: { title: 'Announcement', format: 'Story, 1080 × 1920', W: 1080, H: 1920, draw: eventStory, img: () => 'cappuccino', data: c => c.event },
@@ -274,12 +282,12 @@ const Engine = (() => {
   function render(canvas, id, style, content, images, pxWidth, extra) {
     const M = MATERIALS[id], k = pxWidth / M.W; canvas.width = Math.round(pxWidth); canvas.height = Math.round(M.H * k);
     const x = canvas.getContext('2d'); x.setTransform(canvas.width / M.W, 0, 0, canvas.height / M.H, 0, 0); x.imageSmoothingQuality = 'high';
-    M.draw(x, style, M.data(content), M.W, M.H, M.img && images[M.img(content)], extra);
+    (layouts[style.layout]?.[id] || M.draw)(x, style, M.data(content), M.W, M.H, M.img && images[M.img(content)], extra, images);
   }
   // Free drawing for the brandbook slides, with the same parts the materials use.
   function custom(canvas, W, H, pxWidth, fn) {
     canvas.width = Math.round(pxWidth); canvas.height = Math.round(H * pxWidth / W);
     const x = canvas.getContext('2d'); x.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0); x.imageSmoothingQuality = 'high'; fn(x);
   }
-  return { custom, ground, photo, tint, tile, FEED, POSTS, HEADLINE, DEFAULT, PHOTOS, MATERIALS, SIX: ['dish', 'event', 'notice', 'menu', 'price', 'banner'], BGS, pairs, ink, problems, render, logo, SAFE_TOP, SAFE_BOTTOM };
+  return { layouts, kit: { HEAVY, BLOCK, TEXT, setFont, widthOf, wrap, even, capOf, text, cased, head, body, scaleOf, fit, tint, shadeTop, nice, DROP }, custom, ground, photo, tint, tile, FEED, POSTS, HEADLINE, DEFAULT, PHOTOS, MATERIALS, SIX: ['dish', 'event', 'notice', 'menu', 'price', 'banner'], BGS, pairs, ink, problems, render, logo, SAFE_TOP, SAFE_BOTTOM };
 })();

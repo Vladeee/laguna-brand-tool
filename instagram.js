@@ -10,7 +10,7 @@ const igi = (k, s = 24) => svg(`<svg viewBox="0 0 24 24" width="${s}" height="${
 const statusBar = () => h('div.st', null, h('b', null, '9:41'), svg('<svg viewBox="0 0 78 14" width="78" height="14" fill="currentColor" aria-hidden="true"><rect x="0" y="8.500" width="3.200" height="4.500" rx="1"/><rect x="5" y="6" width="3.200" height="7" rx="1"/><rect x="10" y="3.300" width="3.200" height="9.700" rx="1"/><rect x="15" y=".8" width="3.200" height="12.200" rx="1"/><path d="M34 2.600c2.300 0 4.400.9 6 2.400l1.200-1.300a10.400 10.400 0 0 0-14.400 0L28 5a8.700 8.700 0 0 1 6-2.400zm0 3.900c1.300 0 2.400.5 3.300 1.300l1.200-1.300a6.500 6.500 0 0 0-9 0l1.200 1.300c.9-.8 2-1.300 3.300-1.300zm0 3.700-2 1.500 2 2 2-2z"/><rect x="50.500" y="1.500" width="22" height="11" rx="3.300" fill="none" stroke="currentColor" opacity=".45"/><rect x="52" y="3" width="19" height="8" rx="2"/><path d="M74 5v4c1-.3 1.500-1.100 1.500-2S75 5.300 74 5z" opacity=".5"/></svg>'));
 const avatar = (cls = '') => h('i.av' + cls, null, mark());
 const tabs = () => h('div.tabs', null, igi('home'), igi('reels'), igi('send'), igi('search'), avatar());
-const tileOf = (i, label) => pic(1080, 1440, (c, px) => Engine.custom(c, 1080, 1440, px, x => Engine.tile(x, st.style, i, content(), images)), label);
+const tileOf = (i, label) => pic(1080, 1440, (c, px) => Engine.custom(c, 1080, 1440, px, x => Engine.tile(x, st.style, st.sample.feed[i], content(), images)), label);
 
 // The phone. k is its scale on the slide: 1 means 393 x 852.
 function device(k, screen, cls = '') { return h('div.dev' + cls, { style: { '--k': k } }, h('div.body', null, screen)); }
@@ -22,12 +22,12 @@ function profileScreen() {
   return screen('pro', h('div.nav', null, igi('plus'), h('b', null, HANDLE), igi('lines')),
     h('div.who', null, avatar('.big'), h('div', null, h('b', null, 'laguna cafe&coworking'), h('div.stats', null, stat(String(Engine.FEED.length), 'posts'), stat('1,240', 'followers'), stat('86', 'following')))),
     h('div.bio', null, h('span', null, 'Cafe'), bio, h('p', null, 'Ahangama, Sri Lanka')), h('div.btn', null, h('b', null, 'Follow'), h('b', null, 'Message'), h('b', null, 'Contact')),
-    h('div.high', null, high), h('div.kinds', null, igi('grid'), igi('reels'), igi('tagged')), h('div.feed', null, Engine.FEED.map((f, i) => tileOf(i, 'Post ' + (i + 1)))), tabs());
+    h('div.high', null, high), h('div.kinds', null, igi('grid'), igi('reels'), igi('tagged')), h('div.feed', null, Engine.FEED.map((f, i) => sel('tile:' + i, h('div', null, tileOf(i, 'Post ' + (i + 1))), 'Post ' + (i + 1)))), tabs());
 }
 function postScreen() {
   const cap = h('p'); follow(() => cap.replaceChildren(h('b', null, HANDLE), ` ${st.sample.word.toLowerCase()} of the week: ${st.sample.name}. ${st.sample.price}`));
   const head = () => h('div.usr', null, avatar(), h('div', null, h('b', null, HANDLE), h('span', null, 'Ahangama, Sri Lanka')), igi('more', 20));
-  return screen('post', h('div.nav', null, igi('back'), h('b', null, 'Posts'), h('i')), head(), sel('mat:dish', h('div', null, mat('dish')), 'Post'),
+  return screen('post', h('div.nav', null, igi('back'), h('b', null, 'Posts'), h('i')), head(), mat('dish'),
     h('div.act', null, igi('heart'), h('b', null, '214'), igi('comment'), h('b', null, '12'), igi('repost'), igi('send'), h('b', null, '31'), igi('save')), cap, h('small', null, '2 hours ago'), head(), tileOf(1, 'Next post'), tabs());
 }
 // l is the dish layout, or null for the announcement.
@@ -35,11 +35,6 @@ function storyScreen(l) {
   const pct = v => v / 19.2 + '%', top = h('div.zone', { style: { top: 0, height: pct(Engine.SAFE_TOP) } }), low = h('div.zone', { style: { bottom: 0, height: pct(Engine.SAFE_BOTTOM) } }, 'keep free of text'); follow(() => top.hidden = low.hidden = !st.zones);
   return screen('story', h('div.media', null, l ? mat('story', () => st.style, () => content(true), l) : mat('event'), top, low, h('div.prog', null, h('i'), h('i'), h('i')), h('div.usr', null, avatar(), h('b', null, HANDLE), h('span', null, '2h'), igi('more', 20), igi('close', 22))), h('div.say', null, h('span', null, 'Send message'), igi('heart'), igi('send')));
 }
-function storyPhone(l, t, k) {
-  const cap = h('p.capt'); follow(() => { const on = l && st.style.story === l; cap.classList.toggle('on', !!on); cap.textContent = t + (on ? ', in use' : ''); });
-  return sel(l ? 'story:' + l : 'mat:event', h('div', null, device(k, storyScreen(l)), cap), t);
-}
-
 /* ---- photo scenes: blank photographs, live screens laid into them ---- */
 // Projects a w x h box onto four points: top left, top right, bottom right, bottom left.
 function project(w, hh, q) {
@@ -52,7 +47,7 @@ const SCENES = {
   table: { quad: [[1056.2, 117.7], [1449.5, 117.7], [1451.4, 972.9], [1056.2, 971.5]] },
   wall: { quad: [[909.5, 43.8], [1546.2, 43.7], [1545.1, 1036.4], [909.8, 1036]], paper: true }
 };
-function scene(id, name, el, w, hh) {
+function scene(id, el, w, hh) {
   const S = SCENES[id], img = h('img.bg', { src: `img/scene-${id}.webp`, alt: '' }), box = h('div.warp' + (S.paper ? '.paper' : ''), { style: { width: w + 'px', height: hh + 'px', transform: project(w, hh, S.quad) } }, el);
-  return { name, el: h('section.slide.scene', { 'aria-label': name }, S.paper ? [img, box] : [box, img]) };
+  return h('section.slide.scene', null, S.paper ? [img, box] : [box, img]);
 }

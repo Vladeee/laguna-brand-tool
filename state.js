@@ -20,14 +20,14 @@ const TEXT = {
 };
 const SAMPLE = {
   word: 'Lunch', photo: 'caponata', name: 'caponata topped with eggs', price: '2000 rs', storyPhoto: 'mangochia', storyName: 'matcha chia mango parfait',
-  title: 'Postcard painting', date: 'Saturday 16 January', time: '16:00 to 18:00', place: 'Laguna, the big platform',
-  head: 'we are open', body: 'and we have great specialty coffee\nand really good vegetarian food and pastries', small: 'and a super nice private beach\nyou should check it out',
+  title: 'Postcard painting', date: 'Saturday 16 January', time: '16:00–18:00', place: 'Laguna, the big platform',
+  head: 'we are open', body: 'and we have great specialty coffee and really good vegetarian food and pastries', small: 'and a super nice private beach, you should check it out',
   food: 'caponata topped with eggs | with toasted sourdough | 1900 rs\nchickpea focaccia sandwich | tomato, lettuce, chickpea salad | 1800 rs\npasta caponata | | 2000 rs\novernight oats | with caramelized bananas | 1400 rs\nmatcha chia mango parfait | | 1500 rs\nhomemade banana bread | | 900 rs',
   drinks: 'cappuccino | | 900 rs\niced latte | | 1000 rs\nkombucha | | 1100 rs', menuNote: 'No meat, no fish. Eggs and dairy are on the menu.',
-  intro: 'Work a little, stay a while.', passes: 'Daily pass | | 2000 rs\nWeekday pass | Monday to Friday | 9000 rs\nWeekend pass | Saturday and Sunday | 3500 rs\nAll week pass | Monday to Sunday | 11 000 rs\nMonth pass | 30 days | 30 000 rs', passNote: 'Sample prices'
+  intro: 'Work a little, stay a while.', passes: 'Daily pass | | 2000 rs\nWeekday pass | Monday to Friday | 9000 rs\nWeekend pass | Saturday and Sunday | 3500 rs\nAll week pass | Monday to Sunday | 11 000 rs\nMonth pass | 30 days | 30 000 rs', passNote: 'Sample prices', feed: Engine.FEED
 };
 const DEFAULT = { ...clone(Engine.DEFAULT), text: TEXT };
-const st = { style: clone(DEFAULT), sample: clone(SAMPLE), section: 'overview', sel: '', tab: 'edit', base: 'main', wheel: 'paint', keep: true, locks: {}, photoPal: 'mangochia', shot: 'caponata', cvd: '', zones: false, guides: true, strip: true, zoom: 0, hand: false, variants: [], versions: [], current: null, saved: '', undo: [], redo: [], ready: false };
+const st = { style: clone(DEFAULT), sample: clone(SAMPLE), section: 'all', sel: '', tab: 'edit', show: 'mock', space: true, base: 'main', wheel: 'paint', keep: true, locks: {}, photoPal: 'mangochia', shot: 'caponata', cvd: '', zones: false, guides: true, strip: true, zoom: 0, hand: false, variants: [], versions: [], current: null, saved: '', undo: [], redo: [], ready: false };
 const db = BrowserStore.open(), images = {};
 
 const rows = t => t.split('\n').filter(l => l.trim()).map(l => { const p = l.split('|').map(v => v.trim()); return [p[0], p.length > 2 ? p[1] : '', p.length > 1 ? p[p.length - 1] : '']; });
@@ -47,21 +47,25 @@ const resetPalette = () => change(s => { const p = DEFAULT.palettes[s.pal]; s.co
 function sane(s) {
   const d = clone(DEFAULT); if (!s || typeof s !== 'object') return d;
   for (const k in d.colors) if (Color.valid(s.colors?.[k])) d.colors[k] = s.colors[k].toUpperCase();
-  for (const g of ['grid', 'art', 'photo', 'text']) for (const k in d[g]) if (typeof s[g]?.[k] === typeof d[g][k]) d[g][k] = g === 'text' ? s[g][k].slice(0, 400) : s[g][k];
+  for (const g of ['grid', 'art', 'photo', 'type', 'size', 'text']) for (const k in d[g]) if (typeof s[g]?.[k] === typeof d[g][k]) d[g][k] = g === 'text' ? s[g][k].slice(0, 400) : s[g][k];
   for (const k in s.pairsOff || {}) if (s.pairsOff[k] === true) d.pairsOff[k] = true;
   if (['A', 'B', 'C'].includes(s.story)) d.story = s.story;
   if ([1, 2].includes(s.pal)) d.pal = s.pal;
   d.palettes.forEach((p, i) => { const q = s.palettes?.[i]; if (!q) return; for (const k in p.colors) if (Color.valid(q.colors?.[k])) p.colors[k] = q.colors[k].toUpperCase(); if (q.depth >= 0 && q.depth <= 1) p.depth = q.depth; });
   return keep(d);
 }
-function saneSample(s) { const d = clone(SAMPLE); for (const k in d) if (typeof s?.[k] === 'string') d[k] = s[k].slice(0, 3000); if (!Engine.PHOTOS[d.photo]) d.photo = SAMPLE.photo; if (!Engine.PHOTOS[d.storyPhoto]) d.storyPhoto = SAMPLE.storyPhoto; return d; }
+function saneSample(s) { const d = clone(SAMPLE); d.feed.forEach((f, i) => { const g = s?.feed?.[i]; if (g && Engine.POSTS.some(p => p[0] === g.t)) f.t = g.t; if (Engine.PHOTOS[g?.img]) f.img = g.img; if (['main', 'second', 'accent', 'light', 'dark'].includes(g?.bg)) f.bg = g.bg; }); for (const k in d) if (typeof d[k] === 'string' && typeof s?.[k] === 'string') d[k] = s[k].slice(0, 3000); if (!Engine.PHOTOS[d.photo]) d.photo = SAMPLE.photo; if (!Engine.PHOTOS[d.storyPhoto]) d.storyPhoto = SAMPLE.storyPhoto; return d; }
 const same = (a, b) => JSON.stringify(sane(a)) === JSON.stringify(sane(b));
 const liveVersion = () => st.versions.find(v => v.id === st.current);
 
 let lastKey = '', lastAt = 0;
 const frozen = () => ({ style: clone(st.style), sample: clone(st.sample) });
-// Drafts from before the three colours: untouched old defaults move to the new ones, anything the owner set stays.
-function modern(s) { if (s.colors.dark === '#21281E') s.colors.dark = DEFAULT.colors.dark; s.art.depth = DEFAULT.art.depth; for (const k of ['stand', 'photo']) if (s.text[k].toLowerCase().replace(/\W/g, '') === TEXT[k].replace(/\W/g, '')) s.text[k] = TEXT[k]; keep(s); }
+// Older drafts: untouched old defaults move to the new ones, anything the owner set stays.
+function modern(s, c, look) {
+  if (look < 3) { if (s.colors.dark === '#21281E') s.colors.dark = DEFAULT.colors.dark; s.art.depth = DEFAULT.art.depth; for (const k of ['stand', 'photo']) if (s.text[k].toLowerCase().replace(/\W/g, '') === TEXT[k].replace(/\W/g, '')) s.text[k] = TEXT[k]; keep(s); }
+  const g = s.grid, d = DEFAULT.grid; if (g.margin === 3.5) g.margin = d.margin; if (g.logoPos === 'center' && g.logoSize === 37) { g.logoPos = d.logoPos; g.logoSize = d.logoSize; }
+  for (const k of ['time', 'body', 'small']) if (c[k].replace('\n', k === 'small' ? ', ' : ' ').replace(' to ', '–') === SAMPLE[k]) c[k] = SAMPLE[k];
+}
 // Every edit goes through here. Edits with the same key in a row count as one undo step.
 function change(fn, key = '') {
   const now = Date.now(); if (!key || key !== lastKey || now - lastAt > 900) { st.undo.push(frozen()); if (st.undo.length > 80) st.undo.shift(); }
@@ -72,7 +76,7 @@ function step(from, to) { if (!st[from].length) return; st[to].push(frozen()); O
 let timer;
 function saveDraft() {
   if (!db || !st.ready) return; clearTimeout(timer); st.saved = 'Saving…';
-  timer = setTimeout(async () => { try { await db.doc('drafts/main').set({ ...frozen(), look: 3 }); st.saved = 'Saved in this browser'; } catch (e) { st.saved = 'Not saved'; say('This browser refused to save. Use “Save style file” in the menu to keep your work.'); } drawStatus(); }, 700);
+  timer = setTimeout(async () => { try { await db.doc('drafts/main').set({ ...frozen(), look: 4 }); st.saved = 'Saved in this browser'; } catch (e) { st.saved = 'Not saved'; say('This browser refused to save. Use “Save style file” in the menu to keep your work.'); } drawStatus(); }, 700);
 }
 async function write(fn, fail) { if (!db) { say('This browser does not allow saving. Use “Save style file” in the menu.'); return false; } try { await fn(); return true; } catch (e) { say(fail); return false; } }
 let sayT; function say(t) { const n = $('#note'); n.textContent = t; n.hidden = !t; clearTimeout(sayT); if (t) sayT = setTimeout(() => n.hidden = true, 6000); }

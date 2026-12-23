@@ -18,9 +18,9 @@ function matching() {
   const list = h('div.sets'); let key = '';
   follow(() => { const c = st.style.colors, k = [c[st.base], c.light, st.wheel, st.base, st.keep].join(); if (k === key) return; key = k;
     list.replaceChildren(...schemes().map(r => h('div', null, h('span', { title: r.t }, r.n), h('button', { type: 'button', onclick: () => useSet(r), 'aria-label': 'Use set: ' + r.n }, 'Use'), h('div', null, r.lead && h('i', { style: { background: r.lead } }), r.set.map(v => h('button', { type: 'button', title: v, 'aria-label': 'Pick ' + v, style: { background: v }, onclick: () => select('swatch:' + v) })))))); });
-  return [group('Matching colours', pick('Base', ['main', 'second', 'accent'].map(k => [k, ROLES[k][0]]), () => st.base, v => { st.base = v; refresh(); }), wheelView(), pick('Wheel', [['paint', 'Painter'], ['even', 'Even brightness'], ['screen', 'Screen']], () => st.wheel, v => { st.wheel = v; refresh(); }), sw('Dark enough for light text', () => st.keep, v => { st.keep = v; refresh(); })), group('Sets', list, hint('A set changes the other colours. Lock a colour in the palette to keep it.'))];
+  return [group('Matching colours', pick('Base', ['main', 'second', 'accent'].map(k => [k, ROLES[k][0]]), () => st.base, v => { st.base = v; refresh(); }), wheelView(), pick('Wheel', [['paint', 'Painter'], ['even', 'Even brightness'], ['screen', 'Screen']], () => st.wheel, v => { st.wheel = v; refresh(); }), sw('Keep text readable', () => st.keep, v => { st.keep = v; refresh(); })), group('Sets', list, hint('A set changes the other colours. Lock a colour in the palette to keep it.'))];
 }
-const colourTabs = () => h('div.g', null, seg([['edit', 'Edit'], ['match', 'Matching'], ['source', 'Sources']], () => st.tab, v => { st.tab = v; st.sel = ''; drawPanel(); refresh(); }, 'Colour settings'));
+const colourTabs = () => h('div.g', null, seg([['wada', 'Palettes'], ['edit', 'Edit'], ['match', 'Matching'], ['source', 'Sources']], () => st.tab, v => { st.tab = v; st.sel = ''; drawPanel(); refresh(); }, 'Colour settings'));
 
 const ALIGN = [['left', 'Left'], ['center', 'Centre'], ['right', 'Right']];
 const words = (label, key, lines) => { const f = h('textarea', { rows: lines || 2 }); f.addEventListener('input', () => change(s => s.text[key] = f.value.replace(/\s+/g, ' ').slice(0, 400), 't' + key)); follow(() => { if (document.activeElement !== f) f.value = st.style.text[key]; }); return h('label.col', null, h('span', null, label), f); };
@@ -36,10 +36,12 @@ const resets = (label, ...keys) => h('button', { type: 'button', onclick: () => 
 
 // One entry per view, in the order of the list on the left.
 const PANELS = {
-  all: () => [roleList(), group('Type', num('Headlines', 'type', 'headSize', 60, 130, '%'), num('Text', 'type', 'textSize', 70, 140, '%')), group('Layout', num('Margins', 'grid', 'margin', 2, 9, '%', 0.5), num('Spacing', 'grid', 'gap', 0.6, 1.6, '×', 0.1), align())],
+  all: () => [wadaPanel(), roleList(), group('Type', num('Headlines', 'type', 'headSize', 60, 130, '%'), num('Text', 'type', 'textSize', 70, 140, '%')), group('Layout', num('Margins', 'grid', 'margin', 2, 9, '%', 0.5), num('Spacing', 'grid', 'gap', 0.6, 1.6, '×', 0.1), align())],
   colour(s) {
     const [t, v] = s.split(/:(.*)/);
     if (t === 'swatch') return [colourTabs(), group('Picked colour', h('div.picked', { style: { background: v, color: inkOn(v) } }, v), h('span.lab', null, 'Use as'), useAs(v)), roleList()];
+    if (st.tab === 'wada' && t === 'role') st.tab = 'edit';
+    if (st.tab === 'wada') return [colourTabs(), wadaPanel(), roleList()];
     if (st.tab === 'match') return [colourTabs(), matching(), roleList()];
     if (st.tab === 'source') return [colourTabs(), sources(), roleList()];
     const k = t === 'role' ? v : st.base;

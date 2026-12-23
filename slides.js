@@ -61,7 +61,8 @@ const posterView = () => mocked() ? scene('wall', draw2(1240, 1930, x => Engine.
 const sheet = id => board('sheet', h('div.page', null, mat(id)), h('div.zoom', null, mat(id)));
 const bannerView = () => board('flat', h('div.banner', null, mat('banner')));
 
-const fitText = c => st.keep ? Color.readable(c, st.style.colors.light) : c;
+// Darkened yellow turns into muddy olive, so yellows stay golden and carry dark text instead.
+const fitText = c => { const [L, C, H] = Color.lch(c); if (H > 65 && H < 125 && C > 0.04) return L < 0.74 || st.keep ? Color.lchHex(0.8, Math.max(C, 0.12), Math.min(H, 92)) : c; return st.keep ? Color.readable(c, st.style.colors.light) : c; };
 function schemes() {
   const b = st.style.colors[st.base], out = Color.SCHEMES.map(([n, d, t]) => ({ n, t, lead: b, set: d.map(a => fitText(Color.rotate(b, a, st.wheel))) }));
   return [...out, { n: 'Monochrome', t: 'One hue, from deep to pale.', set: Color.mono(b), mono: true }, { n: 'Tinted neutrals', t: 'Light and dark with a hint of the base.', set: Color.neutrals(b), neutral: true }];

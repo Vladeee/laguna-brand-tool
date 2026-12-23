@@ -101,7 +101,7 @@ addEventListener('keyup', e => { if (e.key === ' ') { space = false; hand(); } }
 const wait = (p, ms) => Promise.race([Promise.resolve(p).catch(() => null), new Promise(r => setTimeout(r, ms, null))]);
 async function start() {
   await Promise.all([wait(Promise.all(['20px "Block Berthold"', '20px "Block Berthold Heavy"', '20px Arimo', '700 20px Arimo'].map(f => document.fonts.load(f))), 5000), ...Object.keys(Engine.PHOTOS).map(k => wait(new Promise((ok, no) => { const i = new Image(); i.onload = () => { images[k] = i; ok(); }; i.onerror = no; i.src = `img/${k}.jpg`; }), 15000))]);
-  if (db) try { const d = await db.doc('drafts/main').get(); if (d.exists) { st.style = sane(d.data().style); st.sample = saneSample(d.data().sample); if ((d.data().look || 0) < 4) modern(st.style, st.sample, d.data().look || 0); } st.ready = true; } catch (e) { say('The saved draft could not be read, so changes are not saved now. Save a style file before you close the page.'); }
+  if (db) try { const d = await db.doc('drafts/main').get(); if (d.exists) { st.style = sane(d.data().style); st.sample = saneSample(d.data().sample); if ((d.data().look || 0) < 5) modern(st.style, st.sample, d.data().look || 0); } st.ready = true; } catch (e) { say('The saved draft could not be read, so changes are not saved now. Save a style file before you close the page.'); }
   live.top = []; into = 'top'; drawTop(); into = 'canvas'; drawTools(); const id = location.hash.slice(1); go(ALL.some(s => s[0] === id) ? id : 'all');
   if (!db) return say('This browser does not allow saving. Use “Save style file” in the menu.');
   const again = () => { if (st.section === 'compare' || st.section === 'versions') { const s = st.sel; build(); st.sel = s; drawPanel(); } refresh(); };

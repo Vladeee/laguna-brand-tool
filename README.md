@@ -13,6 +13,7 @@ Plain HTML, CSS and JavaScript. There is nothing to build: open `index.html` thr
 | `app.js` | Canvas, zoom, navigation, presenting |
 | `engine.js` | Draws every material on a canvas |
 | `color.js` | Colour schemes and contrast |
+| `wada.js` | Colour combinations from Sanzo Wada's book |
 | `store.js` | Keeps everything in the visitor's browser |
 
 After changing a script or a style sheet, raise the `?v=` number in `index.html`, so browsers load the new files.

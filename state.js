@@ -27,7 +27,7 @@ const SAMPLE = {
   intro: 'Work a little, stay a while.', passes: 'Daily pass | | 2000 rs\nWeekday pass | Monday to Friday | 9000 rs\nWeekend pass | Saturday and Sunday | 3500 rs\nAll week pass | Monday to Sunday | 11 000 rs\nMonth pass | 30 days | 30 000 rs', passNote: 'Sample prices', feed: Engine.FEED
 };
 const DEFAULT = { ...clone(Engine.DEFAULT), text: TEXT };
-const st = { style: clone(DEFAULT), sample: clone(SAMPLE), section: 'all', sel: '', tab: 'edit', show: 'mock', space: true, base: 'main', wheel: 'paint', keep: true, locks: {}, photoPal: 'mangochia', shot: 'caponata', cvd: '', zones: false, guides: true, strip: true, zoom: 0, hand: false, variants: [], versions: [], current: null, saved: '', undo: [], redo: [], ready: false };
+const st = { style: clone(DEFAULT), sample: clone(SAMPLE), section: 'all', sel: '', tab: 'wada', show: 'mock', space: true, base: 'main', wheel: 'paint', keep: true, locks: {}, photoPal: 'mangochia', shot: 'caponata', cvd: '', zones: false, guides: true, strip: true, zoom: 0, hand: false, variants: [], versions: [], current: null, saved: '', undo: [], redo: [], ready: false };
 const db = BrowserStore.open(), images = {};
 
 const rows = t => t.split('\n').filter(l => l.trim()).map(l => { const p = l.split('|').map(v => v.trim()); return [p[0], p.length > 2 ? p[1] : '', p.length > 1 ? p[p.length - 1] : '']; });
@@ -63,6 +63,8 @@ const frozen = () => ({ style: clone(st.style), sample: clone(st.sample) });
 // Older drafts: untouched old defaults move to the new ones, anything the owner set stays.
 function modern(s, c, look) {
   if (look < 3) { if (s.colors.dark === '#21281E') s.colors.dark = DEFAULT.colors.dark; s.art.depth = DEFAULT.art.depth; for (const k of ['stand', 'photo']) if (s.text[k].toLowerCase().replace(/\W/g, '') === TEXT[k].replace(/\W/g, '')) s.text[k] = TEXT[k]; keep(s); }
+  if (look < 5) { for (const [i, c] of [[s.pal, s.colors], ...s.palettes.map((p, i) => [i, p.colors])]) for (const k in c) if (c[k] === '#826E00') c[k] = DEFAULT.palettes[i].colors[k]; } // An olive from the old colour wheel that the owner rejected.
+  if (look >= 4) return;
   const g = s.grid, d = DEFAULT.grid; if (g.margin === 3.5) g.margin = d.margin; if (g.logoPos === 'center' && g.logoSize === 37) { g.logoPos = d.logoPos; g.logoSize = d.logoSize; }
   for (const k of ['time', 'body', 'small']) if (c[k].replace('\n', k === 'small' ? ', ' : ' ').replace(' to ', '–') === SAMPLE[k]) c[k] = SAMPLE[k];
 }
@@ -76,7 +78,7 @@ function step(from, to) { if (!st[from].length) return; st[to].push(frozen()); O
 let timer;
 function saveDraft() {
   if (!db || !st.ready) return; clearTimeout(timer); st.saved = 'Saving…';
-  timer = setTimeout(async () => { try { await db.doc('drafts/main').set({ ...frozen(), look: 4 }); st.saved = 'Saved in this browser'; } catch (e) { st.saved = 'Not saved'; say('This browser refused to save. Use “Save style file” in the menu to keep your work.'); } drawStatus(); }, 700);
+  timer = setTimeout(async () => { try { await db.doc('drafts/main').set({ ...frozen(), look: 5 }); st.saved = 'Saved in this browser'; } catch (e) { st.saved = 'Not saved'; say('This browser refused to save. Use “Save style file” in the menu to keep your work.'); } drawStatus(); }, 700);
 }
 async function write(fn, fail) { if (!db) { say('This browser does not allow saving. Use “Save style file” in the menu.'); return false; } try { await fn(); return true; } catch (e) { say(fail); return false; } }
 let sayT; function say(t) { const n = $('#note'); n.textContent = t; n.hidden = !t; clearTimeout(sayT); if (t) sayT = setTimeout(() => n.hidden = true, 6000); }

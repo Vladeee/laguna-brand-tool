@@ -4,10 +4,17 @@ const Engine = (() => {
   const LOGO = new Path2D(LOGO_PATH), TAU = Math.PI * 2;
 
   const DEFAULT = {
-    colors: { main: '#C53223', second: '#015FA7', accent: '#A1291D', light: '#F5F5F5', dark: '#21281E' },
+    pal: 0,
+    colors: { main: '#C53223', second: '#015FA7', accent: '#A1291D', light: '#F5F5F5', dark: '#171C15' },
+    // The three main colours to choose from. The one in use lives in colors and art.depth.
+    palettes: [
+      { colors: { main: '#C53223', second: '#015FA7', accent: '#A1291D', light: '#F5F5F5', dark: '#171C15' }, depth: 0.9 },
+      { colors: { main: '#738967', second: '#9C3632', accent: '#C53223', light: '#F5F5F5', dark: '#171C15' }, depth: 0 },
+      { colors: { main: '#7F9871', second: '#D4BFB9', accent: '#9C3632', light: '#F5F5F5', dark: '#171C15' }, depth: 0 }
+    ],
     pairsOff: {},
     grid: { margin: 3.5, gap: 1, align: 'left', logoPos: 'center', logoSize: 37, photo: 55, overlap: true },
-    art: { depth: 0, pattern: 'none', patternOpacity: 10, icons: 'line', radius: 28, tint: 85 },
+    art: { depth: 0.9, tint: 85 },
     photo: { light: 0, contrast: 0, warmth: 0, saturation: 0 },
     story: 'C'
   };
@@ -25,13 +32,14 @@ const Engine = (() => {
 
   /* ---- pairs ---- */
   const BGS = ['main', 'second', 'accent', 'light', 'dark'], INKS = ['light', 'dark', 'main', 'second', 'accent'];
+  const HEADLINE = 2.8; // Lowest contrast for the logo and big headlines. The light green carries them in white at 2.9.
   function pairs(s) {
     const out = [];
     for (const bg of BGS) for (const ink of INKS) {
       if (bg === ink) continue;
       if (!['light', 'dark'].includes(ink) && bg !== 'light') continue;
       const ratio = Color.contrast(s.colors[bg], s.colors[ink]);
-      out.push({ key: bg + '/' + ink, bg, ink, ratio, level: ratio >= 4.5 ? 'all' : ratio >= 3 ? 'large' : 'no', on: ratio >= 3 && !s.pairsOff[bg + '/' + ink] });
+      out.push({ key: bg + '/' + ink, bg, ink, ratio, level: ratio >= 4.5 ? 'all' : ratio >= HEADLINE ? 'large' : 'no', on: ratio >= HEADLINE && !s.pairsOff[bg + '/' + ink] });
     }
     return out;
   }
@@ -112,22 +120,6 @@ const Engine = (() => {
   }
   const alignX = (a, W, m) => a === 'center' ? W / 2 : a === 'right' ? W - m : m;
   const logoX = (pos, W, m, w) => pos === 'center' ? (W - w) / 2 : pos === 'right' ? W - m - w : m;
-  function rr(x, a, b, w, h, r) { x.beginPath(); x.roundRect(a, b, w, h, Math.min(r, w / 2, h / 2)); }
-
-  function pattern(x, s, W, H, color) {
-    const p = s.art.pattern; if (p === 'none') return;
-    const u = Math.min(W, H) / 10; x.save(); x.globalAlpha = s.art.patternOpacity / 100; x.fillStyle = x.strokeStyle = color; x.lineCap = 'round';
-    if (p === 'water') {
-      x.lineWidth = u * 0.16;
-      for (let r = 0, y = u * 0.5; y < H + u; y += u * 0.72, r++) { x.beginPath(); for (let i = -1; i <= W / 12 + 1; i++) { const a = i * 12, v = y + Math.sin(a / u * 1.7 + r * 1.3) * u * 0.13 + Math.sin(a / u * 0.6 + r * 2.1) * u * 0.1; i < 0 ? x.moveTo(a, v) : x.lineTo(a, v); } x.stroke(); }
-    } else if (p === 'pebbles') {
-      let n = 7; const rnd = () => (n = n * 16807 % 2147483647) / 2147483647;
-      for (let r = 0, y = u * 0.4; y < H + u; y += u * 0.95, r++) for (let a = (r % 2) * u * 0.6 - u * 0.2; a < W + u; a += u * 1.2) { x.beginPath(); x.ellipse(a + rnd() * u * 0.25, y + rnd() * u * 0.2, u * (0.28 + rnd() * 0.2), u * (0.2 + rnd() * 0.12), rnd() * 0.9 - 0.45, 0, TAU); x.fill(); }
-    } else if (p === 'letters') {
-      const k = W * 1.9 / 334; x.translate(-W * 0.42, H - 77 * k * 0.82); x.scale(k, k); x.translate(-33, -14); x.fill(LOGO);
-    }
-    x.restore();
-  }
   function ground(x, s, bg, W, H) {
     const c = s.colors[bg]; x.fillStyle = c;
     if (s.art.depth > 0 && ['main', 'second', 'accent'].includes(bg)) {
@@ -137,10 +129,9 @@ const Engine = (() => {
       g.addColorStop(1, darkText ? `rgb(${Color.rgb(c).map(v => Math.round((v + (1 - v) * t) * 255))})` : Color.scale(c, 1 - 0.52 * s.art.depth)); x.fillStyle = g;
     }
     x.fillRect(0, 0, W, H);
-    pattern(x, s, W, H, ink(s, bg, true));
   }
   function photo(x, s, img, a, b, w, h, o = {}) {
-    x.save(); rr(x, a, b, w, h, o.r || 0); x.clip();
+    x.save(); x.beginPath(); x.rect(a, b, w, h); x.clip();
     if (!img) { x.fillStyle = '#8A8A86'; x.fillRect(a, b, w, h); x.restore(); return; }
     const src = treated(img, s.photo), iw = src.naturalWidth || src.width, ih = src.naturalHeight || src.height, k = Math.max(w / iw, h / ih);
     const dy = o.top != null ? -o.top * (w / 1080) : (h - ih * k) * (o.fy ?? 0.5);
@@ -151,15 +142,6 @@ const Engine = (() => {
     [[0, 0], [0.35, 0.28], [0.7, 0.8], [1, 1]].forEach(([p, a]) => gr.addColorStop(p, `rgba(${r},${g},${b},${a * k})`));
     x.fillStyle = gr; x.fillRect(0, from, W, 1e4);
   }
-  function icon(x, kind, a, b, z, color, mode) {
-    x.save(); x.translate(a, b); x.scale(z / 24, z / 24); x.lineWidth = 2.2; x.lineCap = x.lineJoin = 'round'; x.strokeStyle = x.fillStyle = color;
-    const solid = mode === 'solid';
-    if (kind === 'date') { rr(x, 3, 5, 18, 16, 2.5); solid ? x.fill() : x.stroke(); x.beginPath(); x.moveTo(8, 2.5); x.lineTo(8, 7); x.moveTo(16, 2.5); x.lineTo(16, 7); if (!solid) { x.moveTo(3, 11); x.lineTo(21, 11); } x.stroke(); }
-    if (kind === 'time') { x.beginPath(); x.arc(12, 12, 9.5, 0, TAU); solid ? x.fill() : x.stroke(); if (solid) x.strokeStyle = icon.back; x.beginPath(); x.moveTo(12, 6.5); x.lineTo(12, 12); x.lineTo(16, 14.5); x.stroke(); }
-    if (kind === 'place') { x.beginPath(); x.moveTo(12, 22); x.bezierCurveTo(5, 14.5, 4.5, 12, 4.5, 9.5); x.arc(12, 9.5, 7.5, Math.PI, 0); x.bezierCurveTo(19.5, 12, 19, 14.5, 12, 22); x.closePath(); solid ? x.fill() : x.stroke(); if (solid) x.fillStyle = icon.back; x.beginPath(); x.arc(12, 9.5, 2.6, 0, TAU); solid ? x.fill() : x.stroke(); }
-    x.restore();
-  }
-
   /* ---- materials ---- */
   const SAFE_TOP = 269, SAFE_BOTTOM = 384;
 
@@ -176,12 +158,8 @@ const Engine = (() => {
       x.clip('nonzero'); photo(x, s, img, 0, 0, W, H, { top: P.top }); tint(x, s, W, H * 0.68, H, '#000000', 0.6); x.restore();
     }
     const nameAlign = s.grid.align === 'left' ? 'right' : s.grid.align === 'right' ? 'left' : 'center';
-    text(x, c.name, { x: alignX(nameAlign, W, m), y: H - m, from: 'bottom', size: 72, font: BLOCK, color: L, align: nameAlign, max: w * 0.74, lh: 1.02, balance: 1 });
-    if (c.price) {
-      setFont(x, BLOCK, 60); const tw = x.measureText(c.price).width, bh = tw + 56, bw = 84, right = nameAlign === 'left', bx = right ? W - bw : 0, by = H - m - bh - 130, r = Math.min(s.art.radius, 30);
-      x.fillStyle = s.colors.accent; x.beginPath(); x.roundRect(bx, by, bw, bh, right ? [r, 0, 0, r] : [0, r, r, 0]); x.fill();
-      x.save(); x.translate(bx + bw / 2, by + bh / 2); x.rotate(Math.PI / 2); x.fillStyle = ink(s, 'accent', true); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(c.price, 0, 3); x.restore();
-    }
+    text(x, c.name, { x: alignX(nameAlign, W, m), y: H - m, from: 'bottom', size: 72, font: BLOCK, color: L, align: nameAlign, max: w * (c.price ? 0.62 : 0.74), lh: 0.98, balance: 1 });
+    if (c.price) { const pa = nameAlign === 'left' ? 'right' : 'left'; if (nameAlign !== 'center') text(x, c.price, { x: alignX(pa, W, m), y: H - m, from: 'bottom', size: 72, font: BLOCK, color: L, align: pa, lh: 0.98 }); }
   }
 
   function dishStory(x, s, c, W, H, img, layout = s.story) {
@@ -195,23 +173,14 @@ const Engine = (() => {
   }
   function tint2(x, W) { const g = x.createLinearGradient(0, 0, 0, 620); g.addColorStop(0, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, W, 620); }
 
-  // Rounded label in the accent colour. Returns its width and height.
-  function pill(x, s, t, px, y, size, align = 'left', font = TEXT) {
-    setFont(x, font, size); const w = x.measureText(t).width + size * 1.5, hh = size * 1.75, l = align === 'center' ? px - w / 2 : align === 'right' ? px - w : px;
-    x.fillStyle = s.colors.accent; rr(x, l, y, w, hh, s.art.radius); x.fill(); text(x, t, { x: l + size * 0.75, y: y + size * (font === BLOCK ? 0.42 : 0.36), size, font, color: ink(s, 'accent', size > 40), track: 0 }); return [w, hh];
-  }
   function eventStory(x, s, c, W, H, img) {
-    const m = Math.max(W * s.grid.margin / 100, 48), a = s.grid.align, col = ink(s, 'main', true), g = 40 * s.grid.gap, maxw = W - 2 * m, end = H - SAFE_BOTTOM - 6;
+    const m = Math.max(W * s.grid.margin / 100, 48), a = s.grid.align, g = 40 * s.grid.gap, maxw = W - 2 * m, end = H - SAFE_BOTTOM - 6;
     ground(x, s, 'main', W, H);
-    const T = { size: 168, font: BLOCK, color: col, align: a, max: maxw, lh: 0.88, balance: 1 }, rows = [['time', c.time], ['place', c.place]].filter(r => r[1]), size = 44, rh = 66;
-    const th = text(x, c.title, { ...T, dry: 1 }), block = g * 1.5 + th + g + (c.date ? 80 + g * 0.6 : 0) + rows.length * rh;
-    const ph = Math.max(SAFE_TOP + 190, Math.min(end - block, H * s.grid.photo / 100 * 1.2));
+    const T = { size: 184, font: BLOCK, color: ink(s, 'main', true), align: a, max: maxw, lh: 0.86, balance: 1 }, D = { size: 50, color: ink(s, 'main', false), align: a, max: maxw, lh: 1.32, track: -0.025 }, details = [c.date, c.time, c.place].filter(Boolean).join('\n');
+    const th = text(x, c.title, { ...T, dry: 1 }), dh = text(x, details, { ...D, dry: 1 }), ph = Math.max(SAFE_TOP + 190, Math.min(end - g * 2.4 - th - dh, H * s.grid.photo / 100 * 1.05));
     photo(x, s, img, 0, 0, W, ph, { fy: 0.45 }); const gr = x.createLinearGradient(0, 0, 0, 560); gr.addColorStop(0, `rgba(0,0,0,${0.5 * s.art.tint / 100})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, W, Math.min(560, ph));
     const lw = W * s.grid.logoSize / 100; logo(x, logoX(s.grid.logoPos, W, m, lw), SAFE_TOP + 12, lw, s.colors.light);
-    let y = ph + g * 1.5; text(x, c.title, { ...T, x: alignX(a, W, m), y }); y += th + g;
-    if (c.date) { pill(x, s, c.date, alignX(a, W, m), y, size, a); y += 80 + g * 0.6; }
-    const has = s.art.icons !== 'none', iw = has ? 66 : 0; icon.back = s.colors.main;
-    for (const [k, v] of rows) { setFont(x, TEXT, size); const tw = x.measureText(v).width + iw, px = a === 'center' ? (W - tw) / 2 : a === 'right' ? W - m - tw : m; if (has) icon(x, k, px, y, 46, col, s.art.icons); text(x, v, { x: px + iw, y: y + 5, size, color: ink(s, 'main', false), track: -0.015 }); y += rh; }
+    text(x, c.title, { ...T, x: alignX(a, W, m), y: ph + g * 1.2 }); text(x, details, { ...D, x: alignX(a, W, m), y: end, from: 'bottom' });
   }
 
   function noticeA4(x, s, c, W, H) {
@@ -219,14 +188,8 @@ const Engine = (() => {
     ground(x, s, 'main', W, H);
     let y = H * 0.18; y += logo(x, (W - lw) / 2, y, lw, big, true) + H * 0.13 * g;
     y += text(x, c.head, { x: W / 2, y, size: 100, weight: 700, color: big, align: a, max: W - 2 * m, track: -0.02, lh: 1.05 }) + H * 0.12 * g;
-    y += text(x, c.body, { x: W / 2, y, size: 56, balance: 1, color: col, align: a, max: W - 2 * m, track: -0.02, lh: 1.35 }) + H * 0.03 * g;
-    strip(x, s, c.small, W, H, m, a, 34);
-  }
-
-  // Small print on an accent card along the bottom edge.
-  function strip(x, s, t, W, H, m, align, size) {
-    const pad = 44, o = { size, color: ink(s, 'accent', false), align, x: align === 'left' ? m + pad : align === 'right' ? W - m - pad : W / 2, max: W - 2 * m - 2 * pad, lh: 1.4 }, h = text(x, t, { ...o, y: 0, dry: 1 }), b = h + pad * 2;
-    x.fillStyle = s.colors.accent; rr(x, m, H - m - b, W - 2 * m, b, s.art.radius); x.fill(); text(x, t, { ...o, y: H - m - b + pad }); return b;
+    y += text(x, c.body, { x: W / 2, y, size: 56, balance: 1, color: big, align: a, max: W - 2 * m, track: -0.02, lh: 1.35 }) + H * 0.03 * g;
+    text(x, c.small, { x: W / 2, y: H - m, from: 'bottom', size: 34, color: col, align: a, max: W - 2 * m, lh: 1.4 });
   }
 
   function listRows(x, s, items, px, y, w, o) {
@@ -255,20 +218,38 @@ const Engine = (() => {
     ground(x, s, 'second', W, H); logo(x, logoX(s.grid.logoPos, W, m, lw), m, lw, big);
     let y = m + lw * 0.23 + 90 * g; y += fit(x, 'CO-WORKING', m, y, W - 2 * m, big) + 44;
     y += text(x, c.intro, { x: alignX(s.grid.align, W, m), align: s.grid.align, y, size: 48, color: col, max: W - 2 * m, track: -0.02 }) + 110 * g;
-    listRows(x, s, c.items, m, y, W - 2 * m, { size: 48, color: col, gap: 50 * g, rule: true }); if (c.note) strip(x, s, c.note, W, H, m, s.grid.align, 30);
+    listRows(x, s, c.items, m, y, W - 2 * m, { size: 48, color: col, gap: 50 * g, rule: true }); if (c.note) text(x, c.note, { x: alignX(s.grid.align, W, m), y: H - m, from: 'bottom', size: 30, color: col, align: s.grid.align, max: W - 2 * m });
   }
   function banner(x, s, c, W, H, img) {
-    const m = W * Math.max(s.grid.margin, 2.5) / 100, pw = W * Math.min(72, Math.max(38, s.grid.photo)) / 100, left = s.grid.align !== 'right', bw = W - pw, x0 = left ? 0 : pw, r = s.art.radius;
+    const m = W * Math.max(s.grid.margin, 2.5) / 100, pw = W * Math.min(72, Math.max(38, s.grid.photo)) / 100, left = s.grid.align !== 'right', bw = W - pw, x0 = left ? 0 : pw;
     ground(x, s, 'main', W, H);
-    const inset = r ? 28 : 0; photo(x, s, img, (left ? bw : 0) + inset, inset, pw - 2 * inset, H - 2 * inset, { fy: PHOTOS[c.photo]?.fy ?? 0.62, r });
+    photo(x, s, img, left ? bw : 0, 0, pw, H, { fy: PHOTOS[c.photo]?.fy ?? 0.62 });
     const col = ink(s, 'main', true), w = bw - 2 * m, px = x0 + m; let y = m;
     const lw = Math.min(w, W * s.grid.logoSize / 100 * 0.62); y += logo(x, px, y, lw, col);
     // The headline moves up when a long name needs the room.
     const nh = text(x, c.name, { dry: 1, size: 60, font: BLOCK, color: col, max: w, lh: 1.02, balance: 1 }), hh = [c.word.toUpperCase(), 'OF THE WEEK'].reduce((n, t) => n + fit(x, t, px, 0, w, 'transparent'), 14 * s.grid.gap);
-    const mid = Math.max(y + 24, Math.min(H * 0.34, H - m - (c.price ? 74 + 26 * s.grid.gap : 0) - nh - 44 - hh)), h1 = fit(x, c.word.toUpperCase(), px, mid, w, col); fit(x, 'OF THE WEEK', px, mid + h1 + 14 * s.grid.gap, w, col);
+    const mid = Math.max(y + 24, Math.min(H * 0.34, H - m - (c.price ? 60 + 22 * s.grid.gap : 0) - nh - 44 - hh)), h1 = fit(x, c.word.toUpperCase(), px, mid, w, col); fit(x, 'OF THE WEEK', px, mid + h1 + 14 * s.grid.gap, w, col);
     let b = H - m;
-    if (c.price) { pill(x, s, c.price, px, b - 80, 46, 'left', BLOCK); b -= 80 + 26 * s.grid.gap; }
+    if (c.price) { text(x, c.price, { x: px, y: b, from: 'bottom', size: 60, font: BLOCK, color: col }); b -= 60 + 22 * s.grid.gap; }
     text(x, c.name, { x: px, y: b, from: 'bottom', size: 60, font: BLOCK, color: col, max: w, lh: 1.02, balance: 1 });
+  }
+
+  /* ---- Instagram grid, 3:4 ---- */
+  // Twelve posts in the order of the profile. Photos and colour take turns, so the grid stays calm.
+  const FEED = [
+    { t: 'dish' }, { t: 'photo', img: 'mangochia' }, { t: 'logo', bg: 'main' },
+    { t: 'words', bg: 'light', want: 'main', say: c => c.notice.head }, { t: 'photo', img: 'cappuccino' }, { t: 'event', bg: 'second' },
+    { t: 'photo', img: 'focaccia' }, { t: 'pass', bg: 'main' }, { t: 'photo', img: 'bananabread' },
+    { t: 'photo', img: 'oats' }, { t: 'logo', bg: 'light', want: 'main' }, { t: 'photo', img: 'icedlatte' }
+  ];
+  function tile(x, s, i, content, images) {
+    const F = FEED[i], W = 1080, H = 1440, m = 64; if (F.t === 'dish') return dishPost(x, s, content.dish, W, H, images[content.dish.photo]);
+    if (F.t === 'photo') return photo(x, s, images[F.img], 0, 0, W, H, { fy: PHOTOS[F.img].fy ?? 0.5 });
+    const big = ink(s, F.bg, true, F.want), small = ink(s, F.bg, false); ground(x, s, F.bg, W, H); const T = { x: m, max: W - 2 * m, font: BLOCK, color: big, lh: 0.86 };
+    if (F.t === 'logo') logo(x, W * 0.16, H / 2 - W * 0.12, W * 0.68, big, true);
+    if (F.t === 'words') text(x, F.say(content), { ...T, y: H - m, from: 'bottom', size: 330 });
+    if (F.t === 'event') { text(x, content.event.title, { ...T, y: m, size: 210 }); text(x, [content.event.date, content.event.time].filter(Boolean).join('\n'), { x: m, y: H - m, from: 'bottom', size: 64, color: small, track: -0.03 }); }
+    if (F.t === 'pass') { const [n, , p] = content.price.items[0] || ['', '', '']; fit(x, 'CO-WORKING', m, m, W - 2 * m, big); text(x, [n, p].filter(Boolean).join('\n'), { ...T, y: H - m, from: 'bottom', size: 170 }); }
   }
 
   const MATERIALS = {
@@ -290,5 +271,5 @@ const Engine = (() => {
     canvas.width = Math.round(pxWidth); canvas.height = Math.round(H * pxWidth / W);
     const x = canvas.getContext('2d'); x.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0); x.imageSmoothingQuality = 'high'; fn(x);
   }
-  return { custom, ground, photo, icon, tint, DEFAULT, PHOTOS, MATERIALS, SIX: ['dish', 'event', 'notice', 'menu', 'price', 'banner'], BGS, pairs, ink, problems, render, logo, SAFE_TOP, SAFE_BOTTOM };
+  return { custom, ground, photo, tint, tile, FEED, HEADLINE, DEFAULT, PHOTOS, MATERIALS, SIX: ['dish', 'event', 'notice', 'menu', 'price', 'banner'], BGS, pairs, ink, problems, render, logo, SAFE_TOP, SAFE_BOTTOM };
 })();

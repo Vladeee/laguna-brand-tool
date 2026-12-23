@@ -1,7 +1,7 @@
 'use strict';
 // The brand being edited, its history, and saving.
 const $ = s => document.querySelector(s), clone = o => JSON.parse(JSON.stringify(o));
-const ROLES = { main: ['Main', 'Signs, posters, big fields'], light: ['Light', 'Paper, text on colour'], second: ['Second', 'Coworking, alternatives'], accent: ['Accent', 'Price tags, small marks'], dark: ['Dark', 'Text on paper'] };
+const ROLES = { main: ['Main', 'Signs, posters, big fields'], light: ['Light', 'Paper, text on colour'], second: ['Second', 'Coworking, alternatives'], accent: ['Accent', 'Menu headings, small marks'], dark: ['Dark', 'Text on paper'] };
 const FIGMA = [['Red', '#C53223'], ['Brick', '#9C3632'], ['Blue', '#015FA7'], ['Olive', '#A4AA80'], ['Deep green', '#5D6858'], ['Earth', '#927E6B'], ['Sand', '#D4BFB9'], ['Teal', '#2C7C98']];
 
 // Words of the brandbook. Starting copy is a proposal built from the Figma poster.
@@ -27,7 +27,7 @@ const SAMPLE = {
   intro: 'Work a little, stay a while.', passes: 'Daily pass | | 2000 rs\nWeekday pass | Monday to Friday | 9000 rs\nWeekend pass | Saturday and Sunday | 3500 rs\nAll week pass | Monday to Sunday | 11 000 rs\nMonth pass | 30 days | 30 000 rs', passNote: 'Sample prices'
 };
 const DEFAULT = { ...clone(Engine.DEFAULT), text: TEXT };
-const st = { style: clone(DEFAULT), sample: clone(SAMPLE), section: 'overview', sel: '', base: 'main', wheel: 'paint', keep: true, locks: {}, photoPal: 'mangochia', shot: 'caponata', cvd: '', zones: false, guides: true, strip: true, zoom: 0, hand: false, variants: [], versions: [], current: null, saved: '', undo: [], redo: [], ready: false };
+const st = { style: clone(DEFAULT), sample: clone(SAMPLE), section: 'overview', sel: '', tab: 'edit', base: 'main', wheel: 'paint', keep: true, locks: {}, photoPal: 'mangochia', shot: 'caponata', cvd: '', zones: false, guides: true, strip: true, zoom: 0, hand: false, variants: [], versions: [], current: null, saved: '', undo: [], redo: [], ready: false };
 const db = BrowserStore.open(), images = {};
 
 const rows = t => t.split('\n').filter(l => l.trim()).map(l => { const p = l.split('|').map(v => v.trim()); return [p[0], p.length > 2 ? p[1] : '', p.length > 1 ? p[p.length - 1] : '']; });
@@ -39,13 +39,20 @@ function content(story) {
     menu: { sections: [['food', rows(s.food)], ['drinks', rows(s.drinks)]].filter(x => x[1].length), note: s.menuNote }, price: { intro: s.intro, items: rows(s.passes), note: s.passNote }
   };
 }
+const keep = s => { s.palettes[s.pal] = { colors: clone(s.colors), depth: s.art.depth }; return s; };
+// Switches the whole brand to one of the three main colours. Edits made to the others are kept.
+function usePalette(i) { if (i !== st.style.pal) change(s => { keep(s); s.pal = i; s.colors = clone(s.palettes[i].colors); s.art.depth = s.palettes[i].depth; }); }
+const resetPalette = () => change(s => { const p = DEFAULT.palettes[s.pal]; s.colors = clone(p.colors); s.art.depth = p.depth; });
 // Stored data is merged over the defaults and checked before use.
 function sane(s) {
   const d = clone(DEFAULT); if (!s || typeof s !== 'object') return d;
   for (const k in d.colors) if (Color.valid(s.colors?.[k])) d.colors[k] = s.colors[k].toUpperCase();
   for (const g of ['grid', 'art', 'photo', 'text']) for (const k in d[g]) if (typeof s[g]?.[k] === typeof d[g][k]) d[g][k] = g === 'text' ? s[g][k].slice(0, 400) : s[g][k];
   for (const k in s.pairsOff || {}) if (s.pairsOff[k] === true) d.pairsOff[k] = true;
-  if (['A', 'B', 'C'].includes(s.story)) d.story = s.story; return d;
+  if (['A', 'B', 'C'].includes(s.story)) d.story = s.story;
+  if ([1, 2].includes(s.pal)) d.pal = s.pal;
+  d.palettes.forEach((p, i) => { const q = s.palettes?.[i]; if (!q) return; for (const k in p.colors) if (Color.valid(q.colors?.[k])) p.colors[k] = q.colors[k].toUpperCase(); if (q.depth >= 0 && q.depth <= 1) p.depth = q.depth; });
+  return keep(d);
 }
 function saneSample(s) { const d = clone(SAMPLE); for (const k in d) if (typeof s?.[k] === 'string') d[k] = s[k].slice(0, 3000); if (!Engine.PHOTOS[d.photo]) d.photo = SAMPLE.photo; if (!Engine.PHOTOS[d.storyPhoto]) d.storyPhoto = SAMPLE.storyPhoto; return d; }
 const same = (a, b) => JSON.stringify(sane(a)) === JSON.stringify(sane(b));
@@ -53,8 +60,8 @@ const liveVersion = () => st.versions.find(v => v.id === st.current);
 
 let lastKey = '', lastAt = 0;
 const frozen = () => ({ style: clone(st.style), sample: clone(st.sample) });
-// Drafts from before the flat look: untouched old defaults move to the new ones, anything the owner set stays.
-function modern(s) { if (s.art.depth === 1) s.art.depth = 0; if (s.art.radius === 0) s.art.radius = DEFAULT.art.radius; for (const k of ['stand', 'photo']) if (s.text[k].toLowerCase().replace(/\W/g, '') === TEXT[k].replace(/\W/g, '')) s.text[k] = TEXT[k]; }
+// Drafts from before the three colours: untouched old defaults move to the new ones, anything the owner set stays.
+function modern(s) { if (s.colors.dark === '#21281E') s.colors.dark = DEFAULT.colors.dark; s.art.depth = DEFAULT.art.depth; for (const k of ['stand', 'photo']) if (s.text[k].toLowerCase().replace(/\W/g, '') === TEXT[k].replace(/\W/g, '')) s.text[k] = TEXT[k]; keep(s); }
 // Every edit goes through here. Edits with the same key in a row count as one undo step.
 function change(fn, key = '') {
   const now = Date.now(); if (!key || key !== lastKey || now - lastAt > 900) { st.undo.push(frozen()); if (st.undo.length > 80) st.undo.shift(); }
@@ -65,7 +72,7 @@ function step(from, to) { if (!st[from].length) return; st[to].push(frozen()); O
 let timer;
 function saveDraft() {
   if (!db || !st.ready) return; clearTimeout(timer); st.saved = 'Saving…';
-  timer = setTimeout(async () => { try { await db.doc('drafts/main').set({ ...frozen(), look: 2 }); st.saved = 'Saved in this browser'; } catch (e) { st.saved = 'Not saved'; say('This browser refused to save. Use “Save style file” in the menu to keep your work.'); } drawStatus(); }, 700);
+  timer = setTimeout(async () => { try { await db.doc('drafts/main').set({ ...frozen(), look: 3 }); st.saved = 'Saved in this browser'; } catch (e) { st.saved = 'Not saved'; say('This browser refused to save. Use “Save style file” in the menu to keep your work.'); } drawStatus(); }, 700);
 }
 async function write(fn, fail) { if (!db) { say('This browser does not allow saving. Use “Save style file” in the menu.'); return false; } try { await fn(); return true; } catch (e) { say(fail); return false; } }
 let sayT; function say(t) { const n = $('#note'); n.textContent = t; n.hidden = !t; clearTimeout(sayT); if (t) sayT = setTimeout(() => n.hidden = true, 6000); }

@@ -103,18 +103,18 @@ function layoutSlides() {
 /* ---- instagram ---- */
 function instagramSlides() {
   return [
+    scene('hand', 'Story in hand', sel('mat:event', h('div.scrbox', null, storyScreen(null)), 'Announcement'), 393, 852),
     slide('Instagram', 'trio', null, field2('main'), h('div.phones', null, device(1.12, postScreen()), device(1.12, profileScreen()), device(1.12, storyScreen('B')))),
     slide('Profile grid', 'feedwall', ['Photos and colour take turns. The grid crops every post to 3:4.', 'Post at 1080 × 1350 and keep text away from the left and right edges.'], h('div.wall', null, Engine.FEED.map((f, i) => tileOf(i, 'Post ' + (i + 1))))),
     slide('Post', 'onepost', null, h('div.left', null, device(1.12, postScreen())), sel('mat:dish', h('div.right', null, mat('dish')), 'Dish of the week')),
     slide('Stories', 'stories', null, h('div.phones', null, [['A', 'Name only'], ['B', 'Logo and name'], ['C', 'Colour fade'], [null, 'Announcement']].map(([l, t]) => storyPhone(l, t, 0.98)))),
-    scene('hand', 'Story in hand', sel('mat:event', h('div.scrbox', null, storyScreen(null)), 'Announcement'), 393, 852),
     scene('table', 'Profile on the table', h('div.scrbox', null, profileScreen()), 393, 852)
-  ].filter(Boolean);
+  ];
 }
 /* ---- materials ---- */
 function useSlides() {
   const m = id => sel('mat:' + id, h('div.' + id, null, mat(id)), Engine.MATERIALS[id].title);
-  return [scene('wall', 'Poster on the wall', sel('mat:notice', h('div', null, mat('notice')), 'Text notice'), 1240, 1754), slide('Print', 'useb', null, h('div.mats', null, ['notice', 'menu', 'price'].map(m))), slide('Post, story, banner', 'usea', null, h('div.mats', null, ['dish', 'event', 'banner'].map(m)))].filter(Boolean);
+  return [scene('wall', 'Poster on the wall', sel('mat:notice', h('div', null, draw2(1240, 1930, x => Engine.MATERIALS.notice.draw(x, st.style, content().notice, 1240, 1930), 'Poster')), 'Text notice'), 1240, 1930), slide('Print', 'useb', null, h('div.mats', null, ['notice', 'menu', 'price'].map(m))), slide('Post, story, banner', 'usea', null, h('div.mats', null, ['dish', 'event', 'banner'].map(m)))];
 }
 /* ---- compare and versions ---- */
 function column(name, note, get, key) {

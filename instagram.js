@@ -46,8 +46,13 @@ function project(w, hh, q) {
   const [[a, b], [c, d], [e, f], [g, i]] = q, dx1 = c - e, dx2 = g - e, sx = a - c + e - g, dy1 = d - f, dy2 = i - f, sy = b - d + f - i, D = dx1 * dy2 - dx2 * dy1, u = (sx * dy2 - dx2 * sy) / D, v = (dx1 * sy - sx * dy1) / D;
   return `matrix3d(${[(c - a + u * c) / w, (d - b + u * d) / w, 0, u / w, (g - a + v * g) / hh, (i - b + v * i) / hh, 0, v / hh, 0, 0, 1, 0, a, b, 0, 1].join()})`;
 }
-const SCENES = {};
+// Corners of the screen or the paper on a 1920 x 1080 slide.
+const SCENES = {
+  hand: { quad: [[759.1, 109.2], [1160, 109.2], [1160, 974.6], [760.5, 974.6]] },
+  table: { quad: [[1056.2, 117.7], [1449.5, 117.7], [1451.4, 972.9], [1056.2, 971.5]] },
+  wall: { quad: [[909.5, 43.8], [1546.2, 43.7], [1545.1, 1036.4], [909.8, 1036]], paper: true }
+};
 function scene(id, name, el, w, hh) {
-  const S = SCENES[id]; if (!S) return null; const img = h('img.bg', { src: `img/scene-${id}.webp`, alt: '' }), box = h('div.warp' + (S.paper ? '.paper' : ''), { style: { width: w + 'px', height: hh + 'px', transform: project(w, hh, S.quad) } }, el);
+  const S = SCENES[id], img = h('img.bg', { src: `img/scene-${id}.webp`, alt: '' }), box = h('div.warp' + (S.paper ? '.paper' : ''), { style: { width: w + 'px', height: hh + 'px', transform: project(w, hh, S.quad) } }, el);
   return { name, el: h('section.slide.scene', { 'aria-label': name }, S.paper ? [img, box] : [box, img]) };
 }

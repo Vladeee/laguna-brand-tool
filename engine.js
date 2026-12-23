@@ -218,7 +218,7 @@ const Engine = (() => {
   function menuA4(x, s, c, W, H) {
     const m = W * Math.max(s.grid.margin * 1.4, 5) / 100, col = ink(s, 'light', false), hi = ink(s, 'light', true, 'accent'), big = ink(s, 'light', true, 'main'), w = W - 2 * m, lx = m + w / 3, lw = W * s.grid.logoSize / 100 * 0.72, left = s.grid.logoPos === 'left', [h1, t1] = scaleOf(s, 'menu');
     x.fillStyle = s.colors.light; x.fillRect(0, 0, W, H);
-    setFont(x, HEAVY, 100); const k = Math.min(310 * h1, 100 * (w - lw - m) / x.measureText('menu').width), th = text(x, cased(s, 'menu'), { x: left ? W - m : m, align: left ? 'right' : 'left', y: m, size: k, font: HEAVY, color: big, track: s.type.headTrack / 100 }); logo(x, left ? m : W - m - lw, m, lw, col);
+    setFont(x, HEAVY, 100); const word = cased(s, 'menu'), k = Math.min(310 * h1, 100 * (w - lw - m) / (x.measureText(word).width + Math.max(0, s.type.headTrack) * word.length)), th = text(x, word, { x: left ? W - m : m, align: left ? 'right' : 'left', y: m, size: k, font: HEAVY, color: big, track: s.type.headTrack / 100 }); logo(x, left ? m : W - m - lw, m, lw, col);
     // Section names and their first dish share a baseline. The largest size that fits, never below 25 px (about 9 pt on A4).
     const top = m + th + m * 1.7, list = (z, dry) => {
       const cap = capOf(x, TEXT, z), desc = z * 0.78, step = z * s.type.textLh; let base = top + cap;

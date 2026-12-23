@@ -73,8 +73,24 @@ function drawPanel() {
 
 /* ---- materials strip and toolbar ---- */
 const STRIP = ['colour', 'contrast', 'headlines', 'text', 'logo', 'photo', 'message', 'voice'], stripOn = () => st.strip && STRIP.includes(st.section);
+// The panel spans the window. Its height is dragged by the top edge and remembered in this browser.
+const dock = $('#dock'), grip = $('#grip'), stripAspect = Engine.SIX.reduce((n, id) => n + Engine.MATERIALS[id].W / Engine.MATERIALS[id].H, 0), PADS = 25;
+let dockH = 0; try { dockH = +localStorage.getItem('laguna-dock') || 0; } catch (e) {}
+const dockFit = () => (innerWidth - 32 - 12 * (Engine.SIX.length - 1)) / stripAspect + PADS;
+function sizeDock(v, save) {
+  const max = innerHeight * 0.72, shown = Math.round(Math.min(max, Math.max(90, v || Math.min(dockFit(), innerHeight * 0.4))));
+  if (save) { dockH = v ? shown : 0; try { localStorage.setItem('laguna-dock', dockH); } catch (e) {} }
+  dock.style.height = shown + 'px'; grip.setAttribute('aria-valuenow', shown); grip.setAttribute('aria-valuemin', 90); grip.setAttribute('aria-valuemax', Math.round(max)); paint();
+}
+let pull = null;
+grip.addEventListener('pointerdown', e => { e.preventDefault(); grip.setPointerCapture(e.pointerId); pull = e.clientY + dock.offsetHeight; });
+grip.addEventListener('pointermove', e => { if (pull !== null) sizeDock(pull - e.clientY, true); });
+for (const n of ['pointerup', 'pointercancel']) grip.addEventListener(n, () => pull = null);
+grip.addEventListener('dblclick', () => sizeDock(dockFit(), true));
+grip.addEventListener('keydown', e => { const d = { ArrowUp: 24, ArrowDown: -24 }[e.key]; if (d) { e.preventDefault(); sizeDock(dock.offsetHeight + d, true); } });
+addEventListener('resize', () => sizeDock(dockH));
 function drawStrip() {
-  const box = $('#strip'), on = stripOn(), off = !STRIP.includes(st.section); $('#tools').classList.toggle('nostrip', off); if (box.hidden === !on && box.childElementCount) return; box.hidden = !on; live.strip = []; if (!on) { box.replaceChildren(); return; }
+  const box = $('#strip'), on = stripOn(), off = !STRIP.includes(st.section); $('#tools').classList.toggle('nostrip', off); if (dock.hidden === !on && box.childElementCount) return; dock.hidden = !on; sizeDock(dockH); live.strip = []; if (!on) { box.replaceChildren(); return; }
   box.replaceChildren(...Engine.SIX.map(id => { const M = Engine.MATERIALS[id]; return h('button', { type: 'button', title: M.title, 'aria-label': 'Open ' + M.title, style: { aspectRatio: M.W + '/' + M.H }, onclick: () => go({ dish: 'post', notice: 'poster' }[id] || id) }, mat(id)); }));
 }
 function drawTools() {

@@ -3,7 +3,7 @@
 const pics = new Set(); // canvases on screen, repainted when the brand changes
 function pic(W, H, paint, label, cls = '') { const c = h('canvas' + cls, { role: 'img', 'aria-label': label, style: { aspectRatio: W + '/' + H } }); pics.add({ c, W, paint }); return c; }
 const draw2 = (W, H, fn, label, cls) => pic(W, H, (c, px) => Engine.custom(c, W, H, px, fn), label, cls);
-const mat = (id, get = () => st.style, data = content, extra) => { const M = Engine.MATERIALS[id]; return pic(M.W, M.H, (c, px) => Engine.render(c, id, get(), data(), images, px, extra), M.title + ', ' + M.format); };
+const mat = (id, get = () => st.style, kind) => { const M = Engine.MATERIALS[id]; return pic(M.W, M.H, (c, px) => Engine.render(c, id, get(), content(), images, px, kind), M.title + ', ' + M.format); };
 const sel = (key, el, label) => { el.dataset.sel = key; if (label) el.dataset.name = label; return el; };
 function vars(el, s) { for (const k in ROLES) { el.style.setProperty('--' + k, s.colors[k]); el.style.setProperty('--on-' + k, Engine.ink(s, k, true)); el.style.setProperty('--small-' + k, Engine.ink(s, k, false)); } el.style.setProperty('--hot', Engine.ink(s, 'light', true, 'main')); const t = s.type; for (const [k, v] of [['hs', t.headSize / 100], ['hlh', t.headLh], ['htr', t.headTrack / 100 + 'em'], ['hws', t.headWord / 100 + 'em'], ['hcase', { typed: 'none', lower: 'lowercase', upper: 'uppercase' }[t.headCase]], ['ts', t.textSize / 100], ['tlh', t.textLh], ['ttr', t.textTrack / 100 + 'em']]) el.style.setProperty('--' + k, v); }
 // Text that is edited right on the slide.
@@ -20,8 +20,8 @@ const ground = bg => draw2(1920, 1080, x => Engine.ground(x, st.style, bg, 1920,
 const link = (id, el, label) => sel('go:' + id, el, label);
 
 /* ---- brand ---- */
-const allView = () => board('all', h('div', null, [['post', 'dish'], ['event', 'event'], ['story', 'story'], ['banner', 'banner']].map(([v, id]) => link(v, h('div.' + id, null, mat(id, () => st.style, () => content(id === 'story'))), Engine.MATERIALS[id].title))),
-  h('div', null, [['poster', 'notice'], ['menu', 'menu'], ['price', 'price']].map(([v, id]) => link(v, h('div.' + id, null, mat(id)), Engine.MATERIALS[id].title)), [2, 5].map(i => link('profile', h('div.post', null, tileOf(i, 'Instagram post')), 'Instagram profile'))));
+const allView = () => { const open = id => link(Engine.MATERIALS[id].view, h('div.' + id, null, mat(id)), Engine.MATERIALS[id].title), of = g => Engine.LIST.filter(id => Engine.MATERIALS[id].group === g).map(open);
+  return board('all', h('h3', null, 'Print, A4'), h('div', null, of('print')), h('h3', null, 'Digital, Instagram'), h('div', null, of('digital'), [2, 5].map(i => link('profile', h('div.tile', null, tileOf(i, 'Instagram post')), 'Instagram profile')))); };
 function colourView() {
   const pal = h('div.pal', null, Object.keys(ROLES).map(k => { const hexT = h('span'); follow(() => hexT.textContent = st.style.colors[k]); return sel('role:' + k, h('div.' + k, { tabindex: 0, role: 'button', 'aria-label': 'Edit ' + ROLES[k][0] }, h('h3', null, ROLES[k][0]), hexT, h('p', null, ROLES[k][1])), ROLES[k][0]); }));
   return board('palette', pal);
@@ -38,12 +38,12 @@ function logoView() {
   follow(() => el.classList.toggle('space', st.space)); return el;
 }
 function photoView() {
-  const plain = { ...DEFAULT, photo: DEFAULT.photo }, one = (s, label) => h('figure', null, draw2(960, 1080, x => Engine.photo(x, s(), images[st.shot], 0, 0, 960, 1080, { fy: Engine.PHOTOS[st.shot].fy ?? 0.55 }), label), h('figcaption', null, label));
+  const plain = { ...DEFAULT }, one = (s, label) => h('figure', null, draw2(960, 1080, x => Engine.photo(x, s(), images[st.shot], 0, 0, 960, 1080, { fy: Engine.PHOTOS[st.shot].fy ?? 0.55 }), label), h('figcaption', null, label));
   return board('two', one(() => plain, 'Before'), one(() => st.style, 'After'));
 }
 function gridView() {
-  const guide = id => { const M = Engine.MATERIALS[id], g = h('i.guide'); follow(() => { const m = id === 'banner' ? Math.max(st.style.grid.margin * 0.7, 2.5) : Math.max(st.style.grid.margin, id === 'event' ? 5 : 0); g.hidden = !st.guides; g.style.inset = `${m * M.W / M.H}% ${m}%`; }); return h('div.' + id, null, mat(id), g); };
-  return board('grid', guide('dish'), guide('event'), guide('banner'));
+  const guide = id => { const g = h('i.guide'); follow(() => { const b = Engine.box(st.style, id, Engine.bgOf(st.style, id)), side = b.m / b.W * 100 + '%'; g.hidden = !st.guides; Object.assign(g.style, { left: side, right: side, top: b.top / b.H * 100 + '%', bottom: (1 - b.end / b.H) * 100 + '%' }); }); return h('div.' + id, null, mat(id), g); };
+  return board('grid', guide('notice'), guide('dish'), guide('event'));
 }
 const messageView = () => board('message', ed('p.blk', 'stand', 'What we stand for'), h('div.four', null, [['believe', 'We believe'], ['people', 'We are for'], ['differ', 'What sets us apart'], ['offer', 'We offer']].map(([k, t]) => h('div', null, h('h3', null, t), ed('p', k, t)))));
 const voiceView = () => board('voice', [1, 2, 3].map(n => h('article', null, ed('h3', 'v' + n, 'Trait'), ed('p.blk', `v${n}yes`, 'We say'), h('div.no', null, h('span', null, 'Not like this'), ed('p', `v${n}no`, 'We do not say')))));
@@ -53,13 +53,12 @@ const voiceView = () => board('voice', [1, 2, 3].map(n => h('article', null, ed(
 const mocked = () => st.show === 'mock';
 const flat = (...ids) => board('flat', ids.map(id => h('div.' + id, null, mat(id))));
 const postView = () => mocked() ? board('onepost', h('div.left', null, device(1.12, postScreen())), h('div.right', null, mat('dish'))) : flat('dish');
-const storyView = () => board('stories', [['A', 'Name only'], ['B', 'Logo and name'], ['C', 'Colour fade']].map(([l, t]) => { const cap = h('p.capt'), M = Engine.MATERIALS.story; follow(() => { const on = st.style.story === l; cap.classList.toggle('on', on); cap.textContent = t + (on ? ', in use' : ''); }); return sel('story:' + l, h('div', null, mocked() ? device(1.1, storyScreen(l)) : h('div.st0', null, mat('story', () => st.style, () => content(true), l)), cap), t); }));
+const storyView = () => board('stories', [['A', 'Name only'], ['B', 'Logo and name'], ['C', 'Name on top']].map(([l, t]) => { const cap = h('p.capt'); follow(() => { const on = st.style.story === l; cap.classList.toggle('on', on); cap.textContent = t + (on ? ', in use' : ''); }); return sel('story:' + l, h('div', null, mocked() ? device(1.1, storyScreen(l)) : h('div.st0', null, mat('story', () => st.style, l)), cap), t); }));
 const eventView = () => mocked() ? scene('hand', storyScreen(null), 393, 852) : flat('event');
-const profileView = () => mocked() ? scene('table', profileScreen(), 393, 852) : board('wall', ground('main'), device(1.12, profileScreen()), h('div.tiles', null, Engine.FEED.map((f, i) => sel('tile:' + i, h('div', null, tileOf(i, 'Post ' + (i + 1))), 'Post ' + (i + 1)))));
-const posterView = () => mocked() ? scene('wall', draw2(1240, 1930, x => (Engine.layouts[st.style.layout]?.notice || Engine.MATERIALS.notice.draw)(x, st.style, content().notice, 1240, 1930, undefined, undefined, images), 'Poster'), 1240, 1930) : flat('notice');
+const profileView = () => mocked() ? scene('table', profileScreen(), 393, 852) : board('wall', device(1.12, profileScreen()), h('div.tiles', null, Engine.FEED.map((f, i) => sel('tile:' + i, h('div', null, tileOf(i, 'Post ' + (i + 1))), 'Post ' + (i + 1)))));
 // The whole sheet, and its upper part close to printed size.
 const sheet = id => board('sheet', h('div.page', null, mat(id)), h('div.zoom', null, mat(id)));
-const bannerView = () => board('flat', h('div.banner', null, mat('banner')));
+const posterView = id => mocked() ? scene('wall', mat(id), 1240, 1754) : sheet(id);
 
 // Darkened yellow turns into muddy olive, so yellows stay golden and carry dark text instead.
 const fitText = c => { const [L, C, H] = Color.lch(c); if (H > 65 && H < 125 && C > 0.04) return L < 0.74 || st.keep ? Color.lchHex(0.8, Math.max(C, 0.12), Math.min(H, 92)) : c; return st.keep ? Color.readable(c, st.style.colors.light) : c; };
@@ -84,7 +83,7 @@ function wheelView() {
 }
 /* ---- compare and versions ---- */
 function column(name, note, get, key) {
-  const chips = h('div.chips'), el = h('div.colm', null, h('h3', null, name), h('p', null, note), chips, ['dish', 'event', 'notice', 'menu', 'price', 'banner'].map(id => mat(id, get)));
+  const chips = h('div.chips'), el = h('div.colm', null, h('h3', null, name), h('p', null, note), chips, Engine.LIST.map(id => mat(id, get)));
   follow(() => chips.replaceChildren(...Object.keys(ROLES).map(k => h('i', { style: { background: get().colors[k] } })))); return sel(key, el, name);
 }
 const day = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -94,10 +93,11 @@ function versionsView() {
   return h('section.slide.auto', null, list.length ? list.map(v => { const s = sane(v.style); return column('Version ' + v.n, (v.id === st.current ? 'In use. ' : '') + 'Approved ' + day(v.at), () => s, 'version:' + v.id); }) : h('p.none', null, 'Press Approve when the style feels right. The approved style is kept here as version 1.'));
 }
 
-// The list on the left. One click opens one artboard. null draws a line between groups.
+// The list on the left. One click opens one artboard. null draws a line, a string names the group under it.
 const VIEWS = [
   ['all', 'Everything', allView], null,
-  ['colour', 'Colour', colourView], ['contrast', 'Contrast', contrastView], ['headlines', 'Headlines', headlinesView], ['text', 'Text', textView], ['logo', 'Logo', logoView], ['photo', 'Photo', photoView], ['grid', 'Grid', gridView], ['message', 'Message', messageView], ['voice', 'Voice', voiceView], null,
-  ['post', 'Post', postView], ['story', 'Dish story', storyView], ['event', 'Announcement', eventView], ['profile', 'Instagram profile', profileView], ['poster', 'Poster', posterView], ['menu', 'Menu', () => sheet('menu')], ['price', 'Coworking prices', () => sheet('price')], ['banner', 'Website banner', bannerView], null,
+  ['colour', 'Colour', colourView], ['contrast', 'Contrast', contrastView], ['headlines', 'Headlines', headlinesView], ['text', 'Text', textView], ['logo', 'Logo', logoView], ['photo', 'Photo', photoView], ['grid', 'Grid', gridView], ['message', 'Message', messageView], ['voice', 'Voice', voiceView],
+  'Print, A4', ['poster', 'Poster', () => posterView('notice')], ['dishA4', 'Dish of the week', () => posterView('dishA4')], ['eventA4', 'Event', () => posterView('eventA4')], ['menu', 'Menu', () => sheet('menu')], ['price', 'Coworking prices', () => sheet('price')],
+  'Digital, Instagram', ['post', 'Post', postView], ['story', 'Dish story', storyView], ['event', 'Announcement', eventView], ['profile', 'Profile', profileView], null,
   ['compare', 'Variants', compareView], ['versions', 'Versions', versionsView]
 ];

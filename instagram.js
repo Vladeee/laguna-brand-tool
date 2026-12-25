@@ -33,7 +33,7 @@ function postScreen() {
 // l is the dish layout, or null for the announcement.
 function storyScreen(l) {
   const pct = v => v / 19.2 + '%', top = h('div.zone', { style: { top: 0, height: pct(Engine.SAFE_TOP) } }), low = h('div.zone', { style: { bottom: 0, height: pct(Engine.SAFE_BOTTOM) } }, 'keep free of text'); follow(() => top.hidden = low.hidden = !st.zones);
-  return screen('story', h('div.media', null, l ? mat('story', () => st.style, () => content(true), l) : mat('event'), top, low, h('div.prog', null, h('i'), h('i'), h('i')), h('div.usr', null, avatar(), h('b', null, HANDLE), h('span', null, '2h'), igi('more', 20), igi('close', 22))), h('div.say', null, h('span', null, 'Send message'), igi('heart'), igi('send')));
+  return screen('story', h('div.media', null, l ? mat('story', () => st.style, l) : mat('event'), top, low, h('div.prog', null, h('i'), h('i'), h('i')), h('div.usr', null, avatar(), h('b', null, HANDLE), h('span', null, '2h'), igi('more', 20), igi('close', 22))), h('div.say', null, h('span', null, 'Send message'), igi('heart'), igi('send')));
 }
 /* ---- photo scenes: blank photographs, live screens laid into them ---- */
 // Projects a w x h box onto four points: top left, top right, bottom right, bottom left.
@@ -45,9 +45,9 @@ function project(w, hh, q) {
 const SCENES = {
   hand: { quad: [[759.1, 109.2], [1160, 109.2], [1160, 974.6], [760.5, 974.6]] },
   table: { quad: [[1056.2, 117.7], [1449.5, 117.7], [1451.4, 972.9], [1056.2, 971.5]] },
-  wall: { quad: [[909.5, 43.8], [1546.2, 43.7], [1545.1, 1036.4], [909.8, 1036]], paper: true }
+  wall: { quad: [[878.8, 50.8], [1559.4, 50.8], [1559.4, 1012.6], [878.8, 1012.6]], paper: true, src: 'wall-a4' }
 };
 function scene(id, el, w, hh) {
-  const S = SCENES[id], img = h('img.bg', { src: `img/scene-${id}.webp`, alt: '' }), box = h('div.warp' + (S.paper ? '.paper' : ''), { style: { width: w + 'px', height: hh + 'px', transform: project(w, hh, S.quad) } }, el);
+  const S = SCENES[id], img = h('img.bg', { src: `img/scene-${S.src || id}.webp`, alt: '' }), box = h('div.warp' + (S.paper ? '.paper' : ''), { style: { width: w + 'px', height: hh + 'px', transform: project(w, hh, S.quad) } }, el);
   return h('section.slide.scene', null, S.paper ? [img, box] : [box, img]);
 }

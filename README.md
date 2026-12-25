@@ -11,11 +11,13 @@ Plain HTML, CSS and JavaScript. There is nothing to build: open `index.html` thr
 | `panels.js` | Settings for each section and selected part |
 | `controls.js` | Sliders, fields, colour picker, dialogs |
 | `app.js` | Canvas, zoom, navigation, presenting |
-| `engine.js` | Draws every material on a canvas |
-| `layouts.js` | The four other compositions: Open air, Two blocks, Letterpress, Label |
+| `engine.js` | Defaults, photos, contrast and the drawing helpers |
+| `layouts.js` | The materials, print (A4) and digital (Instagram), in five compositions |
 | `color.js` | Colour schemes and contrast |
 | `wada.js` | Colour combinations from Sanzo Wada's book |
 | `store.js` | Keeps everything in the visitor's browser |
+
+Two rules hold for every material: all text starts on one left margin, and a sheet is either one photo from edge to edge or one solid colour.
 
 After changing a script or a style sheet, raise the `?v=` number in `index.html`, so browsers load the new files.
 

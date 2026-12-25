@@ -1,6 +1,6 @@
 'use strict';
 // The frame: views on the left, one artboard on the canvas, its settings on the right.
-const ALL = VIEWS.filter(Boolean), view = $('#view'), world = $('#world'), phoneUi = matchMedia('(max-width:820px)');
+const ALL = VIEWS.filter(Array.isArray), view = $('#view'), world = $('#world'), phoneUi = matchMedia('(max-width:820px)');
 let z = 0.5, art = null; // the artboard and the box that clips it
 
 /* ---- repainting ---- */
@@ -47,7 +47,7 @@ addEventListener('hashchange', () => { const id = location.hash.slice(1); if (AL
 
 /* ---- left ---- */
 function drawLeft() {
-  const nav = $('#left nav')?.scrollLeft || 0; $('#left').replaceChildren(h('nav', { 'aria-label': 'Views' }, VIEWS.map(v => v ? h('button', { type: 'button', 'aria-current': v[0] === st.section ? 'page' : null, onclick: () => go(v[0]) }, v[1]) : h('hr'))));
+  const nav = $('#left nav')?.scrollLeft || 0; $('#left').replaceChildren(h('nav', { 'aria-label': 'Views' }, VIEWS.map(v => typeof v === 'string' ? h('h3', null, v) : v ? h('button', { type: 'button', 'aria-current': v[0] === st.section ? 'page' : null, onclick: () => go(v[0]) }, v[1]) : h('hr'))));
   $('#left nav').scrollLeft = nav; if (phoneUi.matches) $('#left [aria-current]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
 }
 
@@ -74,9 +74,9 @@ function drawPanel() {
 /* ---- materials strip and toolbar ---- */
 const STRIP = ['colour', 'contrast', 'headlines', 'text', 'logo', 'photo', 'message', 'voice'], stripOn = () => st.strip && STRIP.includes(st.section);
 // The panel spans the window. Its height is dragged by the top edge and remembered in this browser.
-const dock = $('#dock'), grip = $('#grip'), stripAspect = Engine.SIX.reduce((n, id) => n + Engine.MATERIALS[id].W / Engine.MATERIALS[id].H, 0), PADS = 25;
+const dock = $('#dock'), grip = $('#grip'), stripAspect = Engine.LIST.reduce((n, id) => n + Engine.MATERIALS[id].W / Engine.MATERIALS[id].H, 0), PADS = 25;
 let dockH = 0; try { dockH = +localStorage.getItem('laguna-dock') || 0; } catch (e) {}
-const dockFit = () => (innerWidth - 32 - 12 * (Engine.SIX.length - 1)) / stripAspect + PADS;
+const dockFit = () => (innerWidth - 32 - 12 * (Engine.LIST.length - 1)) / stripAspect + PADS;
 function sizeDock(v, save) {
   const max = innerHeight * 0.72, shown = Math.round(Math.min(max, Math.max(90, v || Math.min(dockFit(), innerHeight * 0.4))));
   if (save) { dockH = v ? shown : 0; try { localStorage.setItem('laguna-dock', dockH); } catch (e) {} }
@@ -91,7 +91,7 @@ grip.addEventListener('keydown', e => { const d = { ArrowUp: 24, ArrowDown: -24 
 addEventListener('resize', () => sizeDock(dockH));
 function drawStrip() {
   const box = $('#strip'), on = stripOn(), off = !STRIP.includes(st.section); $('#tools').classList.toggle('nostrip', off); if (dock.hidden === !on && box.childElementCount) return; dock.hidden = !on; sizeDock(dockH); live.strip = []; if (!on) { box.replaceChildren(); return; }
-  box.replaceChildren(...Engine.SIX.map(id => { const M = Engine.MATERIALS[id]; return h('button', { type: 'button', title: M.title, 'aria-label': 'Open ' + M.title, style: { aspectRatio: M.W + '/' + M.H }, onclick: () => go({ dish: 'post', notice: 'poster' }[id] || id) }, mat(id)); }));
+  box.replaceChildren(...Engine.LIST.map(id => { const M = Engine.MATERIALS[id]; return h('button', { type: 'button', title: M.title, 'aria-label': 'Open ' + M.title, style: { aspectRatio: M.W + '/' + M.H }, onclick: () => go(M.view) }, mat(id)); }));
 }
 function drawTools() {
   const mv = ibtn('move', 'Select (V)', () => tool(false)), hd = ibtn('hand', 'Hand (H, or hold Space)', () => tool(true)), sp = ibtn('strip', 'Live materials', () => { st.strip = !st.strip; sp.setAttribute('aria-pressed', String(st.strip)); drawStrip(); refresh(); });
@@ -117,7 +117,7 @@ addEventListener('keyup', e => { if (e.key === ' ') { space = false; hand(); } }
 const wait = (p, ms) => Promise.race([Promise.resolve(p).catch(() => null), new Promise(r => setTimeout(r, ms, null))]);
 async function start() {
   await Promise.all([wait(Promise.all(['20px "Block Berthold"', '20px "Block Berthold Heavy"', '20px Arimo', '700 20px Arimo'].map(f => document.fonts.load(f))), 5000), ...Object.keys(Engine.PHOTOS).map(k => wait(new Promise((ok, no) => { const i = new Image(); i.onload = () => { images[k] = i; ok(); }; i.onerror = no; i.src = `img/${k}.jpg`; }), 15000))]);
-  if (db) try { const d = await db.doc('drafts/main').get(); if (d.exists) { st.style = sane(d.data().style); st.sample = saneSample(d.data().sample); if ((d.data().look || 0) < 5) modern(st.style, st.sample, d.data().look || 0); } st.ready = true; } catch (e) { say('The saved draft could not be read, so changes are not saved now. Save a style file before you close the page.'); }
+  if (db) try { const d = await db.doc('drafts/main').get(); if (d.exists) { st.style = sane(d.data().style); st.sample = saneSample(d.data().sample); if ((d.data().look || 0) < 6) modern(st.style, st.sample, d.data().look || 0); } st.ready = true; } catch (e) { say('The saved draft could not be read, so changes are not saved now. Save a style file before you close the page.'); }
   live.top = []; into = 'top'; drawTop(); into = 'canvas'; drawTools(); const id = location.hash.slice(1); go(ALL.some(s => s[0] === id) ? id : 'all');
   if (!db) return say('This browser does not allow saving. Use “Save style file” in the menu.');
   const again = () => { if (st.section === 'compare' || st.section === 'versions') { const s = st.sel; build(); st.sel = s; drawPanel(); } refresh(); };

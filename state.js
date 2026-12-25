@@ -2,7 +2,7 @@
 // The brand being edited, its history, and saving.
 const $ = s => document.querySelector(s), clone = o => JSON.parse(JSON.stringify(o));
 const ROLES = { main: ['Main', 'Signs, posters, big fields'], light: ['Light', 'Paper, text on colour'], second: ['Second', 'Coworking, alternatives'], accent: ['Accent', 'Menu headings, small marks'], dark: ['Dark', 'Text on paper'] };
-const LAYOUTS = [['classic', 'Poster'], ['air', 'Open air'], ['blocks', 'Two blocks'], ['press', 'Letterpress'], ['label', 'Label']];
+const LAYOUTS = [['classic', 'Poster'], ['air', 'Open air'], ['blocks', 'Quiet'], ['press', 'Letterpress'], ['label', 'Label']];
 const FIGMA = [['Red', '#C53223'], ['Brick', '#9C3632'], ['Blue', '#015FA7'], ['Olive', '#A4AA80'], ['Deep green', '#5D6858'], ['Earth', '#927E6B'], ['Sand', '#D4BFB9'], ['Teal', '#2C7C98']];
 
 // Words of the brandbook. Starting copy is a proposal built from the Figma poster.
@@ -21,7 +21,7 @@ const TEXT = {
 };
 const SAMPLE = {
   word: 'Lunch', photo: 'caponata', name: 'caponata topped with eggs', price: '2000 rs', storyPhoto: 'mangochia', storyName: 'matcha chia mango parfait',
-  title: 'Postcard painting', date: 'Saturday 16 January', time: '16:00–18:00', place: 'Laguna, the big platform',
+  title: 'Postcard painting', date: 'Saturday 16 January', time: '16:00–18:00', place: 'Laguna, the big platform', eventPhoto: 'cappuccino', noticePhoto: 'icedlatte',
   head: 'we are open', body: 'and we have great specialty coffee and really good vegetarian food and pastries', small: 'and a super nice private beach, you should check it out',
   food: 'caponata topped with eggs | with toasted sourdough | 1900 rs\nchickpea focaccia sandwich | tomato, lettuce, chickpea salad | 1800 rs\npasta caponata | | 2000 rs\novernight oats | with caramelized bananas | 1400 rs\nmatcha chia mango parfait | | 1500 rs\nhomemade banana bread | | 900 rs',
   drinks: 'cappuccino | | 900 rs\niced latte | | 1000 rs\nkombucha | | 1100 rs', menuNote: 'No meat, no fish. Eggs and dairy are on the menu.',
@@ -32,31 +32,32 @@ const st = { style: clone(DEFAULT), sample: clone(SAMPLE), section: 'all', sel: 
 const db = BrowserStore.open(), images = {};
 
 const rows = t => t.split('\n').filter(l => l.trim()).map(l => { const p = l.split('|').map(v => v.trim()); return [p[0], p.length > 2 ? p[1] : '', p.length > 1 ? p[p.length - 1] : '']; });
-function content(story) {
+function content() {
   const s = st.sample;
   return {
-    dish: { word: s.word, photo: story ? s.storyPhoto : s.photo, name: story ? s.storyName : s.name, price: s.price },
-    event: { title: s.title, date: s.date, time: s.time, place: s.place }, notice: { head: s.head, body: s.body, small: s.small },
+    dish: { word: s.word, photo: s.photo, name: s.name, price: s.price }, story: { photo: s.storyPhoto, name: s.storyName },
+    event: { photo: s.eventPhoto, title: s.title, date: s.date, time: s.time, place: s.place }, notice: { photo: s.noticePhoto, head: s.head, body: s.body, small: s.small },
     menu: { sections: [['food', rows(s.food)], ['drinks', rows(s.drinks)]].filter(x => x[1].length), note: s.menuNote }, price: { intro: s.intro, items: rows(s.passes), note: s.passNote }
   };
 }
-const keep = s => { s.palettes[s.pal] = { colors: clone(s.colors), depth: s.art.depth, paper: s.art.paper, layout: s.layout, case: s.type.headCase }; return s; };
-const wear = (s, p) => { s.colors = clone(p.colors); s.art.depth = p.depth; s.art.paper = p.paper; s.layout = p.layout; s.type.headCase = p.case; };
+const keep = s => { s.palettes[s.pal] = { colors: clone(s.colors), depth: s.art.depth, paper: s.art.paper, layout: s.layout, case: s.type.headCase, bg: clone(s.bg) }; return s; };
+const wear = (s, p) => { s.colors = clone(p.colors); s.art.depth = p.depth; s.art.paper = p.paper; s.layout = p.layout; s.type.headCase = p.case; s.bg = clone(p.bg || {}); };
 // Switches the whole brand to one of the options in the header: colours and composition. Edits made to the others are kept.
 function usePalette(i) { if (i === st.style.pal) return; change(s => { keep(s); s.pal = i; wear(s, s.palettes[i]); }); drawPanel(); refresh(); }
 const resetPalette = () => change(s => wear(s, DEFAULT.palettes[s.pal]));
+const backs = o => Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => Engine.LIST.includes(k) && (ROLES[v] || (v === 'photo' && !['menu', 'price'].includes(k)))));
 // Stored data is merged over the defaults and checked before use.
 function sane(s) {
   const d = clone(DEFAULT); if (!s || typeof s !== 'object') return d;
   for (const k in d.colors) if (Color.valid(s.colors?.[k])) d.colors[k] = s.colors[k].toUpperCase();
   for (const g of ['grid', 'art', 'photo', 'type', 'size', 'text']) for (const k in d[g]) if (typeof s[g]?.[k] === typeof d[g][k]) d[g][k] = g === 'text' ? s[g][k].slice(0, 400) : s[g][k];
   for (const k in s.pairsOff || {}) if (s.pairsOff[k] === true) d.pairsOff[k] = true;
-  if (['A', 'B', 'C'].includes(s.story)) d.story = s.story;
+  if (['A', 'B', 'C'].includes(s.story)) d.story = s.story; d.bg = backs(s.bg);
   if (d.palettes[s.pal]) d.pal = s.pal; if (LAYOUTS.some(l => l[0] === s.layout)) d.layout = s.layout;
-  d.palettes.forEach((p, i) => { const q = s.palettes?.[i]; if (!q) return; for (const k in p.colors) if (Color.valid(q.colors?.[k])) p.colors[k] = q.colors[k].toUpperCase(); if (q.depth >= 0 && q.depth <= 1) p.depth = q.depth; if (q.paper >= 0 && q.paper <= 100) p.paper = q.paper; if (LAYOUTS.some(l => l[0] === q.layout)) p.layout = q.layout; if (['typed', 'lower', 'upper'].includes(q.case)) p.case = q.case; });
+  d.palettes.forEach((p, i) => { const q = s.palettes?.[i]; if (!q) return; for (const k in p.colors) if (Color.valid(q.colors?.[k])) p.colors[k] = q.colors[k].toUpperCase(); if (q.depth >= 0 && q.depth <= 1) p.depth = q.depth; if (q.paper >= 0 && q.paper <= 100) p.paper = q.paper; if (LAYOUTS.some(l => l[0] === q.layout)) p.layout = q.layout; if (['typed', 'lower', 'upper'].includes(q.case)) p.case = q.case; p.bg = backs(q.bg); });
   return keep(d);
 }
-function saneSample(s) { const d = clone(SAMPLE); d.feed.forEach((f, i) => { const g = s?.feed?.[i]; if (g && Engine.POSTS.some(p => p[0] === g.t)) f.t = g.t; if (Engine.PHOTOS[g?.img]) f.img = g.img; if (['main', 'second', 'accent', 'light', 'dark'].includes(g?.bg)) f.bg = g.bg; }); for (const k in d) if (typeof d[k] === 'string' && typeof s?.[k] === 'string') d[k] = s[k].slice(0, 3000); if (!Engine.PHOTOS[d.photo]) d.photo = SAMPLE.photo; if (!Engine.PHOTOS[d.storyPhoto]) d.storyPhoto = SAMPLE.storyPhoto; return d; }
+function saneSample(s) { const d = clone(SAMPLE); d.feed.forEach((f, i) => { const g = s?.feed?.[i]; if (g && Engine.POSTS.some(p => p[0] === g.t)) f.t = g.t; if (Engine.PHOTOS[g?.img]) f.img = g.img; if (['main', 'second', 'accent', 'light', 'dark'].includes(g?.bg)) f.bg = g.bg; }); for (const k in d) if (typeof d[k] === 'string' && typeof s?.[k] === 'string') d[k] = s[k].slice(0, 3000); for (const k of ['photo', 'storyPhoto', 'eventPhoto', 'noticePhoto']) if (!Engine.PHOTOS[d[k]]) d[k] = SAMPLE[k]; return d; }
 const same = (a, b) => JSON.stringify(sane(a)) === JSON.stringify(sane(b));
 const liveVersion = () => st.versions.find(v => v.id === st.current);
 
@@ -66,8 +67,9 @@ const frozen = () => ({ style: clone(st.style), sample: clone(st.sample) });
 function modern(s, c, look) {
   if (look < 3) { if (s.colors.dark === '#21281E') s.colors.dark = DEFAULT.colors.dark; s.art.depth = DEFAULT.art.depth; for (const k of ['stand', 'photo']) if (s.text[k].toLowerCase().replace(/\W/g, '') === TEXT[k].replace(/\W/g, '')) s.text[k] = TEXT[k]; keep(s); }
   if (look < 5) { for (const [i, c] of [[s.pal, s.colors], ...s.palettes.map((p, i) => [i, p.colors])]) for (const k in c) if (c[k] === '#826E00') c[k] = DEFAULT.palettes[i].colors[k]; } // An olive from the old colour wheel that the owner rejected.
+  if (look < 6 && s.story === 'C') s.story = 'A'; // C was a photo fading into colour.
   if (look >= 4) return;
-  const g = s.grid, d = DEFAULT.grid; if (g.margin === 3.5) g.margin = d.margin; if (g.logoPos === 'center' && g.logoSize === 37) { g.logoPos = d.logoPos; g.logoSize = d.logoSize; }
+  const g = s.grid, d = DEFAULT.grid; if (g.margin === 3.5) g.margin = d.margin; if (g.logoSize === 37) g.logoSize = d.logoSize;
   for (const k of ['time', 'body', 'small']) if (c[k].replace('\n', k === 'small' ? ', ' : ' ').replace(' to ', '–') === SAMPLE[k]) c[k] = SAMPLE[k];
 }
 // Every edit goes through here. Edits with the same key in a row count as one undo step.
@@ -80,7 +82,7 @@ function step(from, to) { if (!st[from].length) return; st[to].push(frozen()); O
 let timer;
 function saveDraft() {
   if (!db || !st.ready) return; clearTimeout(timer); st.saved = 'Saving…';
-  timer = setTimeout(async () => { try { await db.doc('drafts/main').set({ ...frozen(), look: 5 }); st.saved = 'Saved in this browser'; } catch (e) { st.saved = 'Not saved'; say('This browser refused to save. Use “Save style file” in the menu to keep your work.'); } drawStatus(); }, 700);
+  timer = setTimeout(async () => { try { await db.doc('drafts/main').set({ ...frozen(), look: 6 }); st.saved = 'Saved in this browser'; } catch (e) { st.saved = 'Not saved'; say('This browser refused to save. Use “Save style file” in the menu to keep your work.'); } drawStatus(); }, 700);
 }
 async function write(fn, fail) { if (!db) { say('This browser does not allow saving. Use “Save style file” in the menu.'); return false; } try { await fn(); return true; } catch (e) { say(fail); return false; } }
 let sayT; function say(t) { const n = $('#note'); n.textContent = t; n.hidden = !t; clearTimeout(sayT); if (t) sayT = setTimeout(() => n.hidden = true, 6000); }

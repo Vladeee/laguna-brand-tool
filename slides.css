@@ -6,16 +6,15 @@
 .slide [data-sel]{position:relative;cursor:pointer}
 .slide [data-sel]:hover{outline:calc(1.5px/var(--z)) solid #0D99FF;outline-offset:calc(-1.5px/var(--z))}.slide .is,.slide .ed:focus{outline:calc(2.5px/var(--z)) solid #0D99FF!important;outline-offset:calc(-2.5px/var(--z))}
 .ed{cursor:text!important}.slide .ed{outline-offset:8px!important}.ed:empty::before{content:"Type here";opacity:.45}
-.all,.flat,.stories,.sheet{background:var(--tint)}
+.all,.flat,.stories{background:var(--tint)}
 
-.all{padding:34px 40px 0}.all h3{font-size:24px;line-height:1;letter-spacing:-.01em}.all>div{display:flex;gap:24px;margin:16px 0 34px}.all>div canvas{height:466px;width:auto}
+.all{padding:34px 40px 0}.all h3{font-size:24px;line-height:1;letter-spacing:-.01em}.all>div{display:flex;gap:24px;margin:16px 0 34px}.all>div canvas{height:448px;width:auto}
 .flat,.stories{display:flex;align-items:center;justify-content:center}
 .message{padding:88px 40px 40px;display:flex;flex-direction:column}.message>.blk{font-size:176px;color:var(--hot);max-width:1760px}.four{margin-top:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:48px}.four h3{color:var(--hot)}.four p{font-size:34px;line-height:1.3;letter-spacing:-.008em;margin-top:18px;text-wrap:pretty}
 .voice{display:grid;grid-template-columns:repeat(3,1fr)}.voice article{padding:44px 40px 40px;display:flex;flex-direction:column}.voice h3{font-size:40px;line-height:1.2;letter-spacing:-.015em}.voice article>p{font-size:116px;margin-top:auto}.no{padding-top:52px;font-size:28px;line-height:1.35;height:166px}.no p{text-decoration:line-through;text-decoration-thickness:2px}.voice article:nth-child(1){background:var(--main);color:var(--on-main)}.voice article:nth-child(2){background:var(--tint)}.voice article:nth-child(3){background:var(--second);color:var(--on-second)}
-.flat .dish{width:800px}.flat .event{width:562px}.stories{gap:110px}.stories .st0{width:530px}.capt{padding-top:16px;font-size:24px;line-height:1.2}.capt.on{font-weight:700}
+.flat>div{width:735px}.flat .dish{width:800px}.flat .event{width:562px}.stories{gap:110px}.stories .st0{width:530px}.capt{padding-top:16px;font-size:24px;line-height:1.2}.capt.on{font-weight:700}
 .onepost,.wall{background:var(--tint)}.onepost{display:flex;align-items:center;justify-content:center;gap:150px}.onepost .right{width:760px}
 .wall .dev{position:absolute;left:170px;top:53px}.wall .tiles{position:absolute;right:40px;top:78px;width:1020px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.sheet .page{position:absolute;left:40px;top:40px;width:707px}.sheet .zoom{position:absolute;right:0;top:0;width:1080px;height:1080px;overflow:hidden}
 
 /* Instagram on a phone, in points of a 393 x 852 screen */
 .dev{width:calc(411px*var(--k));height:calc(870px*var(--k))}.body{width:411px;height:870px;transform:scale(var(--k));transform-origin:0 0;background:#0a0a0a;border-radius:62px;padding:9px;box-shadow:0 0 0 1.5px #54524e,0 0 0 3px #1b1a19,0 34px 60px -22px #0008}

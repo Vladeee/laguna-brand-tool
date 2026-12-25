@@ -17,7 +17,7 @@ Plain HTML, CSS and JavaScript. There is nothing to build: open `index.html` thr
 | `wada.js` | Colour combinations from Sanzo Wada's book |
 | `store.js` | Keeps everything in the visitor's browser |
 
-On the left you choose a material, on the right you set it up: first its own content, background and grid, then the type, colour, logo and photo settings that all materials share.
+On the left you choose a material, on the right you set it up: first its own content and background, then the grid, type, colour, logo and photo settings. Those are set for all materials at once in Everything, and any material can override any of them. A blue name marks such an override, a click on it goes back to the shared value.
 
 Two rules hold for every material: all text starts on one left margin, and a sheet is either one photo from edge to edge or one solid colour.
 

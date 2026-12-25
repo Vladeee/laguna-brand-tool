@@ -18,7 +18,7 @@ function wadaPanel() {
     const b = h('button', { type: 'button', title: `No. ${n}: ${names}`, 'aria-label': `Combination ${n}: ${names}`, onclick: () => useWada(v) }, h('div', null, book.map(x => h('i', { style: { background: '#' + x } }))), h('em', null, String(n)));
     cards.push([b, c]); return b;
   }))));
-  follow(() => cards.forEach(([b, c]) => b.setAttribute('aria-pressed', String(Object.keys(c).every(k => st.locks[k] || c[k] === st.style.colors[k])))));
-  const swap = h('button', { type: 'button', onclick: () => change(s => { const c = s.colors; [c.main, c.second] = [c.second, c.main]; }) }, 'Swap first two'), back = h('button', { type: 'button', onclick: resetPalette }, 'Original colours');
+  follow(() => cards.forEach(([b, c]) => b.setAttribute('aria-pressed', String(Object.keys(c).every(k => st.locks[k] || c[k] === cur().colors[k])))));
+  const swap = h('button', { type: 'button', onclick: () => change(s => { const c = s.colors; [c.main, c.second] = [c.second, c.main]; }) }, 'Swap first two'), back = h('button', { type: 'button', onclick: () => mine() ? giveBack(mine(), inPart('colour')) : resetPalette() }, mine() ? 'As in Everything' : 'Original colours');
   return group('Palettes', h('div.duo', null, back, swap), rows, hint('Sanzo Wada, A Dictionary of Color Combinations. Numbers as in the book. Lock a colour to keep it.'));
 }

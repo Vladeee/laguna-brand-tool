@@ -18,7 +18,6 @@ const Engine = (() => {
       { colors: { main: '#A4431C', second: '#2C4630', accent: '#FFA4B0', light: '#E9E2D4', dark: '#33170D' }, depth: 0, paper: 45, layout: 'label', case: 'upper' }
     ],
     layout: 'classic',
-    pairsOff: {},
     grid: { logoSize: 32, overlap: true },
     // Four columns. A4 in millimetres, Instagram in pixels of a 1080 wide post. gutter: between columns, gap: between blocks, head and text: columns the headline and the text take.
     gridPrint: { x: 15, top: 15, bottom: 15, gutter: 5, gap: 9, head: 4, text: 4 },
@@ -28,7 +27,7 @@ const Engine = (() => {
     photo: { light: 0, contrast: 0, warmth: 0, saturation: 0 },
     // Sizes are percentages of the size each material was designed at. Tracking is in hundredths of an em.
     type: { headSize: 100, headLh: 0.86, headTrack: 0, headWord: -9, headCase: 'typed', textSize: 100, textLh: 1.4, textTrack: 0 },
-    size: Object.fromEntries(['notice', 'dishA4', 'eventA4', 'menu', 'price', 'dish', 'story', 'event'].flatMap(k => [[k + 'Head', 100], [k + 'Text', 100]])),
+own: {}, // Settings a material keeps for itself: own[material][group][key]. Everything else comes from the groups above.
     story: 'A'
   };
 
@@ -52,21 +51,16 @@ const Engine = (() => {
       if (bg === ink) continue;
       if (!['light', 'dark'].includes(ink) && bg !== 'light') continue;
       const ratio = Color.contrast(s.colors[bg], s.colors[ink]);
-      out.push({ key: bg + '/' + ink, bg, ink, ratio, level: ratio >= 4.5 ? 'all' : ratio >= HEADLINE ? 'large' : 'no', on: ratio >= HEADLINE && !s.pairsOff[bg + '/' + ink] });
+      out.push({ key: bg + '/' + ink, bg, ink, ratio, level: ratio >= 4.5 ? 'all' : ratio >= HEADLINE ? 'large' : 'no' });
     }
     return out;
   }
-  // Text colour for a background: the first allowed pair, in order of preference.
+  // Text colour for a background: the first readable pair, in order of preference.
   function ink(s, bg, large, want) {
-    const ok = pairs(s).filter(p => p.bg === bg && p.on && (large || p.level === 'all'));
+    const ok = pairs(s).filter(p => p.bg === bg && p.level !== 'no' && (large || p.level === 'all'));
     const hit = (want && ok.find(p => p.ink === want)) || ok.find(p => p.ink === 'light') || ok.find(p => p.ink === 'dark') || ok[0];
     if (hit) return s.colors[hit.ink];
     return Color.contrast(s.colors[bg], '#FFFFFF') > Color.contrast(s.colors[bg], '#000000') ? '#FFFFFF' : '#000000';
-  }
-  function problems(s) {
-    const p = pairs(s), out = [];
-    for (const bg of BGS) if (!p.some(x => x.bg === bg && x.on && x.level === 'all')) out.push(bg);
-    return out;
   }
 
   /* ---- photo treatment ---- */
@@ -133,12 +127,12 @@ const Engine = (() => {
   const head = (x, s, t, o) => text(x, cased(s, t), { font: BLOCK, lh: s.type.headLh, track: s.type.headTrack / 100, word: s.type.headWord / 100, balance: 1, ...o });
   // Small text keeps its natural spacing; it tightens a little only as it grows.
   const body = (x, s, t, o) => text(x, t, { lh: s.type.textLh, ...o, track: s.type.textTrack / 100 - (o.size >= 90 ? 0.03 : o.size >= 56 ? 0.02 : o.size >= 40 ? 0.01 : 0) });
-  const scaleOf = (s, id) => [s.type.headSize * s.size[id + 'Head'] / 1e4, s.type.textSize * s.size[id + 'Text'] / 1e4];
+  const scaleOf = s => [s.type.headSize / 100, s.type.textSize / 100];
   // Headline line set to an exact width. y is the cap top. Returns cap height.
-  function fit(x, t, px, y, w, color, font = BLOCK) {
-    setFont(x, font, 100); const m = x.measureText(t), ink = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, k = w / ink;
+  function fit(x, t, px, y, w, color, track = 0, font = BLOCK) {
+    setFont(x, font, 100); const m = x.measureText(t), ink = m.actualBoundingBoxLeft + m.actualBoundingBoxRight + track * 100 * ([...t].length - 1), k = w / ink;
     setFont(x, font, 100 * k); x.fillStyle = color; x.textBaseline = 'alphabetic';
-    const cap = m.actualBoundingBoxAscent * k; x.fillText(t, px + m.actualBoundingBoxLeft * k, y + cap); return cap;
+    const cap = m.actualBoundingBoxAscent * k; line(x, t, px + m.actualBoundingBoxLeft * k, y + cap, track * 100 * k); return cap;
   }
   function logo(x, px, py, w, color, sub) {
     const k = w / 334; x.save(); x.translate(px, py); x.scale(k, k); x.translate(-33, -14); x.fillStyle = color; x.fill(LOGO); x.restore();
@@ -181,5 +175,5 @@ const Engine = (() => {
     canvas.width = Math.round(pxWidth); canvas.height = Math.round(H * pxWidth / W);
     const x = canvas.getContext('2d'); x.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0); x.imageSmoothingQuality = 'high'; fn(x);
   }
-  return { kit: { BLOCK, HEAVY, TEXT, setFont, capOf, text, cased, body, scaleOf, fit, tint, shadeTop, nice, DROP }, custom, ground, photo, FEED, POSTS, HEADLINE, DEFAULT, PHOTOS, BGS, pairs, ink, problems, logo, SAFE_TOP, SAFE_BOTTOM };
+  return { kit: { BLOCK, HEAVY, TEXT, setFont, capOf, text, cased, body, scaleOf, fit, tint, shadeTop, nice, DROP }, custom, ground, photo, FEED, POSTS, HEADLINE, DEFAULT, PHOTOS, BGS, ink, logo, SAFE_TOP, SAFE_BOTTOM };
 })();

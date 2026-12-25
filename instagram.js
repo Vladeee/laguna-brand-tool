@@ -18,7 +18,7 @@ function screen(cls, ...kids) { return h('div.scr.' + cls, null, statusBar(), h(
 
 function profileScreen() {
   const bio = h('p'), stat = (n, t) => h('span', null, h('b', null, n), t); follow(() => bio.textContent = st.style.text.tagline);
-  const high = [['menu', 'main'], ['dishes', 'caponata'], ['coworking', 'second'], ['drinks', 'icedlatte'], ['events', 'dark']].map(([t, v]) => h('span', null, Engine.PHOTOS[v] ? draw2(200, 200, x => Engine.photo(x, st.style, images[v], 0, 0, 200, 200, { fy: 0.5 }), t) : h('i', { style: { background: `var(--${v})` } }), t));
+  const high = [['menu', 'main'], ['dishes', 'caponata'], ['coworking', 'second'], ['drinks', 'icedlatte'], ['events', 'dark']].map(([t, v]) => h('span', null, Engine.PHOTOS[v] ? draw2(200, 200, x => Engine.photo(x, Engine.worn(st.style, 'tile'), images[v], 0, 0, 200, 200, { fy: 0.5 }), t) : h('i', { style: { background: `var(--${v})` } }), t));
   return screen('pro', h('div.nav', null, igi('plus'), h('b', null, HANDLE), igi('lines')),
     h('div.who', null, avatar('.big'), h('div', null, h('b', null, 'laguna cafe&coworking'), h('div.stats', null, stat(String(Engine.FEED.length), 'posts'), stat('1,240', 'followers'), stat('86', 'following')))),
     h('div.bio', null, h('span', null, 'Cafe'), bio, h('p', null, 'Ahangama, Sri Lanka')), h('div.btn', null, h('b', null, 'Follow'), h('b', null, 'Message'), h('b', null, 'Contact')),

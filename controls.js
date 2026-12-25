@@ -25,18 +25,26 @@ function seg(opts, get, set, label) {
   const box = h('div.seg', { role: 'group', 'aria-label': label }); box.append(...opts.map(([v, t]) => h('button', { type: 'button', onclick: () => set(v) }, t)));
   follow(() => [...box.children].forEach((b, i) => b.setAttribute('aria-pressed', String(opts[i][0] === get())))); return box;
 }
-const segRow = (label, g, k, opts) => h('div.col', null, h('span', null, label), seg(opts, () => st.style[g][k], v => change(s => s[g][k] = v), label));
-// Slider with a number field: drag the slider, type a value, or use the arrow keys.
-function num(label, g, k, min, max, unit = '', by = 1) {
-  const r = h('input', { type: 'range', min: String(min), max: String(max), step: String(by), 'aria-label': label }), f = h('input.n', { type: 'text', inputmode: 'decimal', 'aria-label': label + ' value' });
-  const set = v => change(s => s[g][k] = Math.min(max, Math.max(min, +(Math.round(v / by) * by).toFixed(2))), g + k), read = () => +st.style[g][k].toFixed(2);
+/* ---- what a material keeps for itself ---- */
+const ownOf = (id, test) => flatten(st.style.own).filter(v => v[0] === id && test(v[1], v[2]));
+const giveBack = (id, test) => { change(s => s.own = nest(flatten(s.own).filter(v => (id && v[0] !== id) || !test(v[1], v[2]))), '', true); drawPanel(); refresh(); };
+// The name of a setting. It turns blue when the material has a value of its own; a click takes the shared one back.
+function tag(label, g, k) {
+  const test = (a, b) => a === g && b === k, b = h('button.tag', { type: 'button', onclick: e => { e.preventDefault(); giveBack(mine(), test); } }, label);
+  follow(() => { const on = !!mine() && ownOf(mine(), test).length > 0; b.classList.toggle('own', on); b.disabled = !on; b.title = on ? 'Set for this material only. Click to use the value from Everything' : ''; }); return b;
+}
+const segRow = (label, g, k, opts) => h('div.col', null, tag(label, g, k), seg(opts, () => cur()[g][k], v => change(s => s[g][k] = v, g + k), label));
+// Slider with a number field: drag the slider, type a value, or use the arrow keys. per: how many shown units make one stored unit.
+function num(label, g, k, min, max, unit = '', by = 1, per = 1) {
+  const r = h('input', { type: 'range', min: String(min), max: String(max), step: String(by), 'aria-label': label }), f = h('input.n', { type: 'text', inputmode: min < 0 ? 'text' : 'decimal', 'aria-label': label + ' value' });
+  const set = v => change(s => s[g][k] = Math.min(max, Math.max(min, +(Math.round(v / by) * by).toFixed(2))) / per, g + k), read = () => +(cur()[g][k] * per).toFixed(2);
   r.addEventListener('input', () => set(+r.value)); f.addEventListener('focus', () => f.select());
-  f.addEventListener('change', () => { const v = parseFloat(f.value.replace(',', '.')); if (isFinite(v)) set(v); f.value = read() + unit; });
+  f.addEventListener('change', () => { const v = parseFloat(f.value.replace(',', '.').replace(/[−–—]\s*/, '-')); if (isFinite(v)) set(v); f.value = read() + unit; });
   f.addEventListener('keydown', e => { const d = { ArrowUp: 1, ArrowDown: -1 }[e.key]; if (d) { e.preventDefault(); set(read() + d * by * (e.shiftKey ? 10 : 1)); f.value = read() + unit; } if (e.key === 'Enter') f.blur(); });
-  follow(() => { r.value = read(); r.style.setProperty('--p', (read() - min) / (max - min) * 100 + '%'); if (document.activeElement !== f) f.value = read() + unit; }); return h('div.num', null, h('span', null, label), r, f);
+  follow(() => { r.value = read(); r.style.setProperty('--p', (read() - min) / (max - min) * 100 + '%'); if (document.activeElement !== f) f.value = read() + unit; }); return h('div.num', null, tag(label, g, k), r, f);
 }
 const sw = (label, get, set) => { const i = h('input', { type: 'checkbox', role: 'switch', onchange: e => set(e.target.checked) }); follow(() => i.checked = get()); return h('label.sw', null, h('span', null, label), i); };
-const pick = (label, opts, get, set) => { const s = h('select', { 'aria-label': label, onchange: e => set(e.target.value) }, opts.map(([v, t]) => h('option', { value: v }, t))); follow(() => s.value = get()); return h('label.row', null, h('span', null, label), s); };
+const pick = (label, opts, get, set, name = h('span', null, label)) => { const s = h('select', { 'aria-label': label, onchange: e => set(e.target.value) }, opts.map(([v, t]) => h('option', { value: v }, t))); follow(() => s.value = get()); return h(name.disabled == null ? 'label.row' : 'div.row', null, name, s); };
 const PHOTO_OPTS = Object.entries(Engine.PHOTOS).map(([k, p]) => [k, p.name]);
 function field(label, key, lines) {
   const f = h(lines ? 'textarea' : 'input', lines ? { rows: lines } : { type: 'text' }); f.addEventListener('input', () => change((s, x) => x[key] = f.value, 'x' + key));

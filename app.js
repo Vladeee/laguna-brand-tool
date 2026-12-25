@@ -4,10 +4,11 @@ const ALL = VIEWS.filter(Array.isArray), view = $('#view'), world = $('#world'),
 let z = 0.5, art = null; // the artboard and the box that clips it
 
 /* ---- repainting ---- */
+const look = () => st.section === 'profile' ? cur() : st.style; // The phone around a single post keeps the shared colours.
 let frame = 0;
 function refresh() {
   for (const k in live) for (const f of live[k]) f();
-  [world, $('#strip'), $('#top')].forEach(e => vars(e, st.style)); [world, $('#strip')].forEach(e => e.style.filter = st.cvd ? `url(#cvd-${st.cvd})` : ''); drawStatus(); paint();
+  vars(world, look()); [$('#strip'), $('#top')].forEach(e => vars(e, st.style)); drawStatus(); paint();
 }
 function paint() { if (!frame) frame = requestAnimationFrame(() => { frame = 0; const d = Math.min(devicePixelRatio || 1, 2);
   for (const p of pics) { if (!p.c.isConnected) { pics.delete(p); continue; } const w = p.c.getBoundingClientRect().width; if (w) p.paint(p.c, Math.min(w * d, p.W * 1.5, 2400)); } markSel(); }); }
@@ -16,7 +17,7 @@ function markSel() { world.querySelectorAll('.is').forEach(e => e.classList.remo
 /* ---- canvas ---- */
 function build() {
   live.canvas = []; into = 'canvas'; const el = ALL.find(v => v[0] === st.section)[2](); art = { el, box: h('div.clip', null, el) };
-  world.replaceChildren(art.box); st.zoom = 0; vars(world, st.style); setZoom(0);
+  world.replaceChildren(art.box); st.zoom = 0; vars(world, look()); setZoom(0);
 }
 function fit() { if (phoneUi.matches) return (view.clientWidth - 24) / 1920; const w = (view.clientWidth - 64) / 1920; return Math.max(0.1, Math.min(w, (view.clientHeight - 100) / 1080)); }
 // zoom 0 means "fit the slide". The point under the pointer stays where it is.

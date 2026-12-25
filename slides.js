@@ -33,14 +33,12 @@ const postView = () => mocked() ? board('onepost', h('div.left', null, device(1.
 const storyView = () => board('stories', [['A', 'Name only'], ['B', 'Logo and name'], ['C', 'Name on top']].map(([l, t]) => { const cap = h('p.capt'); follow(() => { const on = st.style.story === l; cap.classList.toggle('on', on); cap.textContent = t + (on ? ', in use' : ''); }); return sel('story:' + l, h('div', null, mocked() ? device(1.1, storyScreen(l)) : h('div.st0', null, mat('story', () => st.style, l)), cap), t); }));
 const eventView = () => mocked() ? scene('hand', storyScreen(null), 393, 852) : flat('event');
 const profileView = () => mocked() ? scene('table', profileScreen(), 393, 852) : board('wall', device(1.12, profileScreen()), h('div.tiles', null, Engine.FEED.map((f, i) => sel('tile:' + i, h('div', null, tileOf(i, 'Post ' + (i + 1))), 'Post ' + (i + 1)))));
-// The whole sheet, and its upper part close to printed size.
-const sheet = id => board('sheet', h('div.page', null, mat(id)), h('div.zoom', null, mat(id)));
-const posterView = id => mocked() ? scene('wall', mat(id), 1240, 1754) : sheet(id);
+const posterView = id => mocked() ? scene('wall', mat(id), 1240, 1754) : flat(id);
 
 // Darkened yellow turns into muddy olive, so yellows stay golden and carry dark text instead.
-const fitText = c => { const [L, C, H] = Color.lch(c); if (H > 65 && H < 125 && C > 0.04) return L < 0.74 || st.keep ? Color.lchHex(0.8, Math.max(C, 0.12), Math.min(H, 92)) : c; return st.keep ? Color.readable(c, st.style.colors.light) : c; };
+const fitText = c => { const [L, C, H] = Color.lch(c); if (H > 65 && H < 125 && C > 0.04) return L < 0.74 || st.keep ? Color.lchHex(0.8, Math.max(C, 0.12), Math.min(H, 92)) : c; return st.keep ? Color.readable(c, cur().colors.light) : c; };
 function schemes() {
-  const b = st.style.colors[st.base], out = Color.SCHEMES.map(([n, d, t]) => ({ n, t, lead: b, set: d.map(a => fitText(Color.rotate(b, a, st.wheel))) }));
+  const b = cur().colors[st.base], out = Color.SCHEMES.map(([n, d, t]) => ({ n, t, lead: b, set: d.map(a => fitText(Color.rotate(b, a, st.wheel))) }));
   return [...out, { n: 'Monochrome', t: 'One hue, from deep to pale.', set: Color.mono(b), mono: true }, { n: 'Tinted neutrals', t: 'Light and dark with a hint of the base.', set: Color.neutrals(b), neutral: true }];
 }
 function useSet(r) {
@@ -49,19 +47,19 @@ function useSet(r) {
 }
 function wheelView() {
   const c = h('canvas.wheel', { width: 704, height: 704, role: 'slider', tabindex: 0, 'aria-label': 'Hue of the base colour', 'aria-valuemin': '0', 'aria-valuemax': '359' });
-  follow(() => { const x = c.getContext('2d'), b = st.style.colors[st.base], R = 352; x.clearRect(0, 0, 704, 704);
+  follow(() => { const x = c.getContext('2d'), b = cur().colors[st.base], R = 352; x.clearRect(0, 0, 704, 704);
     for (let a = 0; a < 360; a += 2) { x.beginPath(); x.arc(R, R, 340, (a - 91.2) * Math.PI / 180, (a - 88) * Math.PI / 180); x.arc(R, R, 218, (a - 88) * Math.PI / 180, (a - 91.2) * Math.PI / 180, true); x.fillStyle = Color.atAngle('#D0402C', a, st.wheel); x.fill(); }
     const A = Color.angle(b, st.wheel), at = d => { const t = (A + d - 90) * Math.PI / 180; return [R + Math.cos(t) * 279, R + Math.sin(t) * 279]; }, dot = (d, r, f, l) => { const [p, q] = at(d); x.beginPath(); x.arc(p, q, r, 0, 7); x.fillStyle = f; x.fill(); x.lineWidth = l; x.strokeStyle = '#fff'; x.stroke(); };
     c.setAttribute('aria-valuenow', Math.round(A)); c.setAttribute('aria-valuetext', b); new Set(Color.SCHEMES.flatMap(s => s[1])).forEach(d => dot(d, 19, fitText(Color.rotate(b, d, st.wheel)), 6)); dot(0, 50, b, 12); x.beginPath(); x.arc(R, R, 150, 0, 7); x.fillStyle = b; x.fill(); });
   const turn = a => change(s => s.colors[st.base] = Color.atAngle(s.colors[st.base], a, st.wheel), 'wheel');
   const move = e => { const b = c.getBoundingClientRect(); turn(Math.atan2(e.clientY - b.top - b.height / 2, e.clientX - b.left - b.width / 2) * 180 / Math.PI + 90); };
   c.addEventListener('pointerdown', e => { if (st.hand) return; c.setPointerCapture(e.pointerId); move(e); }); c.addEventListener('pointermove', e => { if (c.hasPointerCapture(e.pointerId)) move(e); });
-  c.addEventListener('keydown', e => { const d = { ArrowRight: 3, ArrowUp: 3, ArrowLeft: -3, ArrowDown: -3 }[e.key]; if (d) { e.preventDefault(); turn(Color.angle(st.style.colors[st.base], st.wheel) + d); } }); return c;
+  c.addEventListener('keydown', e => { const d = { ArrowRight: 3, ArrowUp: 3, ArrowLeft: -3, ArrowDown: -3 }[e.key]; if (d) { e.preventDefault(); turn(Color.angle(cur().colors[st.base], st.wheel) + d); } }); return c;
 }
 // The list on the left. One click opens one artboard. A string names the group under it, the last word of an entry is its material.
 const VIEWS = [
   ['all', 'Everything', allView],
-  'Print, A4', ['poster', 'Poster', () => posterView('notice'), 'notice'], ['dishA4', 'Dish of the week', () => posterView('dishA4'), 'dishA4'], ['eventA4', 'Event', () => posterView('eventA4'), 'eventA4'], ['menu', 'Menu', () => sheet('menu'), 'menu'], ['price', 'Coworking prices', () => sheet('price'), 'price'],
+  'Print, A4', ['poster', 'Poster', () => posterView('notice'), 'notice'], ['dishA4', 'Dish of the week', () => posterView('dishA4'), 'dishA4'], ['eventA4', 'Event', () => posterView('eventA4'), 'eventA4'], ['menu', 'Menu', () => flat('menu'), 'menu'], ['price', 'Coworking prices', () => flat('price'), 'price'],
   'Digital, Instagram', ['post', 'Post', postView, 'dish'], ['story', 'Dish story', storyView, 'story'], ['event', 'Announcement', eventView, 'event'], ['profile', 'Profile', profileView, 'tile'],
   'Guides', ['message', 'Message', messageView], ['voice', 'Voice', voiceView]
 ];

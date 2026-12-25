@@ -62,12 +62,3 @@ function picker(get, set) {
   const drop = window.EyeDropper && ibtn('drop', 'Pick a colour from the screen', async () => { try { set((await new EyeDropper().open()).sRGBHex.toUpperCase()); } catch (e) { /* cancelled */ } });
   return h('div.picker', null, area, h('div.pk', null, drop, hue), h('div.pk', null, h('span', null, 'Hex'), hx));
 }
-
-/* ---- dialog ---- */
-let back; function openBox(el) { back = document.activeElement; const m = $('#modal'); m.replaceChildren(el); m.hidden = false; (el.querySelector('.go') || el.querySelector('button'))?.focus(); }
-function closeBox() { const m = $('#modal'); if (m.hidden) return; m.hidden = true; m.replaceChildren(); m.className = ''; back?.focus?.(); }
-function ask(title, body, yes, run, extra) { openBox(h('div.box', { role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, h('h2', null, title), h('p', null, body), extra, h('div.btns', null, h('button', { type: 'button', onclick: closeBox }, 'Cancel'), h('button.go', { type: 'button', onclick: async e => { e.target.disabled = true; await run(); closeBox(); } }, yes)))); }
-function approve(style = st.style, name) {
-  const s = clone(style), bad = Engine.problems(s);
-  ask('Approve this style?', `${name ? `“${name}”` : 'The draft'} becomes the approved version in this browser. You can go back to an earlier version at any time.`, 'Approve', () => approveStyle(s), h('div', null, h('div.chips', null, Object.keys(ROLES).map(k => h('i', { style: { background: s.colors[k] } }))), bad.length ? h('p.warn', null, `Small text has no readable colour on: ${bad.map(b => ROLES[b][0]).join(', ')}.`) : null));
-}

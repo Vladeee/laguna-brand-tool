@@ -1,6 +1,6 @@
 # Laguna brand tool
 
-An editable brandbook for a cafe and coworking: core, voice, logo, colour, type, photo, graphics, layout and materials. Slides sit on a canvas, and everything is edited in place or in the panel on the right.
+A tool for tuning the brand of a cafe and coworking on its real materials: A4 prints and Instagram.
 
 Plain HTML, CSS and JavaScript. There is nothing to build: open `index.html` through any web server, or `python3 -m http.server`.
 
@@ -16,6 +16,8 @@ Plain HTML, CSS and JavaScript. There is nothing to build: open `index.html` thr
 | `color.js` | Colour schemes and contrast |
 | `wada.js` | Colour combinations from Sanzo Wada's book |
 | `store.js` | Keeps everything in the visitor's browser |
+
+On the left you choose a material, on the right you set it up: first its own content, background and grid, then the type, colour, logo and photo settings that all materials share.
 
 Two rules hold for every material: all text starts on one left margin, and a sheet is either one photo from edge to edge or one solid colour.
 

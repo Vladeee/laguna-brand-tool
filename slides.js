@@ -1,9 +1,9 @@
 'use strict';
-// The work surfaces. Every view is one 1920 x 1080 artboard; its settings are in panels.js under the same id.
+// The work surfaces. Every view is one 1920 x 1080 artboard; its settings are in panels.js.
 const pics = new Set(); // canvases on screen, repainted when the brand changes
 function pic(W, H, paint, label, cls = '') { const c = h('canvas' + cls, { role: 'img', 'aria-label': label, style: { aspectRatio: W + '/' + H } }); pics.add({ c, W, paint }); return c; }
 const draw2 = (W, H, fn, label, cls) => pic(W, H, (c, px) => Engine.custom(c, W, H, px, fn), label, cls);
-const mat = (id, get = () => st.style, kind) => { const M = Engine.MATERIALS[id]; return pic(M.W, M.H, (c, px) => Engine.render(c, id, get(), content(), images, px, kind), M.title + ', ' + M.format); };
+const mat = (id, get = () => st.style, kind, quiet) => { const M = Engine.MATERIALS[id]; return pic(M.W, M.H, (c, px) => Engine.render(c, id, get(), content(), images, px, kind, !quiet && gridOn()), M.title + ', ' + M.format); };
 const sel = (key, el, label) => { el.dataset.sel = key; if (label) el.dataset.name = label; return el; };
 function vars(el, s) { for (const k in ROLES) { el.style.setProperty('--' + k, s.colors[k]); el.style.setProperty('--on-' + k, Engine.ink(s, k, true)); el.style.setProperty('--small-' + k, Engine.ink(s, k, false)); } el.style.setProperty('--hot', Engine.ink(s, 'light', true, 'main')); const t = s.type; for (const [k, v] of [['hs', t.headSize / 100], ['hlh', t.headLh], ['htr', t.headTrack / 100 + 'em'], ['hws', t.headWord / 100 + 'em'], ['hcase', { typed: 'none', lower: 'lowercase', upper: 'uppercase' }[t.headCase]], ['ts', t.textSize / 100], ['tlh', t.textLh], ['ttr', t.textTrack / 100 + 'em']]) el.style.setProperty('--' + k, v); }
 // Text that is edited right on the slide.
@@ -16,35 +16,12 @@ function ed(tag, key, label) {
 }
 const mark = (cls = '') => { const s = svg('<svg viewBox="33 14 334 77" aria-label="laguna" role="img"><path fill="currentColor"/></svg>'); s.firstChild.setAttribute('d', LOGO_PATH); if (cls) s.setAttribute('class', cls); return s; };
 const board = (cls, ...kids) => h('section.slide.' + cls, null, ...kids);
-const ground = bg => draw2(1920, 1080, x => Engine.ground(x, st.style, bg, 1920, 1080), 'Brand colour', '.bg');
+
 const link = (id, el, label) => sel('go:' + id, el, label);
 
 /* ---- brand ---- */
 const allView = () => { const open = id => link(Engine.MATERIALS[id].view, h('div.' + id, null, mat(id)), Engine.MATERIALS[id].title), of = g => Engine.LIST.filter(id => Engine.MATERIALS[id].group === g).map(open);
   return board('all', h('h3', null, 'Print, A4'), h('div', null, of('print')), h('h3', null, 'Digital, Instagram'), h('div', null, of('digital'), [2, 5].map(i => link('profile', h('div.tile', null, tileOf(i, 'Instagram post')), 'Instagram profile')))); };
-function colourView() {
-  const pal = h('div.pal', null, Object.keys(ROLES).map(k => { const hexT = h('span'); follow(() => hexT.textContent = st.style.colors[k]); return sel('role:' + k, h('div.' + k, { tabindex: 0, role: 'button', 'aria-label': 'Edit ' + ROLES[k][0] }, h('h3', null, ROLES[k][0]), hexT, h('p', null, ROLES[k][1])), ROLES[k][0]); }));
-  return board('palette', pal);
-}
-function contrastView() {
-  const pairs = h('div.pairs'); let pk = ''; follow(() => { const c = st.style.colors, k = JSON.stringify([c, st.style.pairsOff]); if (k === pk) return; pk = k; const all = Engine.pairs(st.style).filter(p => p.level !== 'no'); pairs.style.gridTemplateColumns = `repeat(${all.length < 10 ? 3 : 4},1fr)`; pairs.replaceChildren(...all.map(p => h('div' + (p.on ? '' : '.off'), { 'data-sel': 'pair:' + p.key, 'data-name': `${ROLES[p.ink][0]} on ${ROLES[p.bg][0].toLowerCase()}`, tabindex: 0, role: 'button', style: { background: c[p.bg], color: c[p.ink] } }, h('b', null, 'lunch of the week'), h('span', { style: { color: inkOn(c[p.bg]) } }, p.ratio.toFixed(1), h('em', null, !p.on ? 'Switched off' : p.level === 'large' ? 'Headlines and logo' : 'Any text'))))); });
-  return board('pairing', pairs);
-}
-const sampleText = k => { const e = h('p.blk'); follow(() => e.textContent = st.sample[k]); return e; };
-const headlinesView = () => board('heads', h('div.a', null, ground('main'), ed('p.blk', 'typeHead', 'Headline')), h('div.b', null, sampleText('title'), sampleText('name')));
-const textView = () => board('texts', ed('p.lead', 'typeText', 'Lead'), h('div.cols', null, h('p', null, 'No meat, no fish. Eggs and dairy are on the menu. Ask us about anything else, we know what is in every dish and we are happy to change it.'), h('p', null, 'Coworking passes run from one day to a month. There is fast wifi, a quiet room for calls and a big table by the window. Coffee is not included, but it is close.'), h('ul', null, [['cappuccino', '900 rs'], ['iced latte', '1000 rs'], ['kombucha', '1100 rs'], ['homemade banana bread', '900 rs']].map(([a, b]) => h('li', null, h('span', null, a), h('span', null, b))))), h('small', null, 'Open every day 8:00–18:00. Ahangama, Sri Lanka.'));
-function logoView() {
-  const tile = bg => h('div.' + bg, null, mark(), h('i')), el = board('logos', h('div.quad', null, tile('main'), tile('second'), tile('light'), h('div.photo', null, draw2(657, 540, x => { Engine.photo(x, st.style, images.focaccia, 0, 0, 657, 540, { fy: 0.24 }); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, 0, 657, 540); }, 'Photo', '.bg'), mark(), h('i'))), h('div.live', null, mat('event')));
-  follow(() => el.classList.toggle('space', st.space)); return el;
-}
-function photoView() {
-  const plain = { ...DEFAULT }, one = (s, label) => h('figure', null, draw2(960, 1080, x => Engine.photo(x, s(), images[st.shot], 0, 0, 960, 1080, { fy: Engine.PHOTOS[st.shot].fy ?? 0.55 }), label), h('figcaption', null, label));
-  return board('two', one(() => plain, 'Before'), one(() => st.style, 'After'));
-}
-function gridView() {
-  const guide = id => { const g = h('i.guide'); follow(() => { const b = Engine.box(st.style, id, Engine.bgOf(st.style, id)), side = b.m / b.W * 100 + '%'; g.hidden = !st.guides; Object.assign(g.style, { left: side, right: side, top: b.top / b.H * 100 + '%', bottom: (1 - b.end / b.H) * 100 + '%' }); }); return h('div.' + id, null, mat(id), g); };
-  return board('grid', guide('notice'), guide('dish'), guide('event'));
-}
 const messageView = () => board('message', ed('p.blk', 'stand', 'What we stand for'), h('div.four', null, [['believe', 'We believe'], ['people', 'We are for'], ['differ', 'What sets us apart'], ['offer', 'We offer']].map(([k, t]) => h('div', null, h('h3', null, t), ed('p', k, t)))));
 const voiceView = () => board('voice', [1, 2, 3].map(n => h('article', null, ed('h3', 'v' + n, 'Trait'), ed('p.blk', `v${n}yes`, 'We say'), h('div.no', null, h('span', null, 'Not like this'), ed('p', `v${n}no`, 'We do not say')))));
 
@@ -81,23 +58,10 @@ function wheelView() {
   c.addEventListener('pointerdown', e => { if (st.hand) return; c.setPointerCapture(e.pointerId); move(e); }); c.addEventListener('pointermove', e => { if (c.hasPointerCapture(e.pointerId)) move(e); });
   c.addEventListener('keydown', e => { const d = { ArrowRight: 3, ArrowUp: 3, ArrowLeft: -3, ArrowDown: -3 }[e.key]; if (d) { e.preventDefault(); turn(Color.angle(st.style.colors[st.base], st.wheel) + d); } }); return c;
 }
-/* ---- compare and versions ---- */
-function column(name, note, get, key) {
-  const chips = h('div.chips'), el = h('div.colm', null, h('h3', null, name), h('p', null, note), chips, Engine.LIST.map(id => mat(id, get)));
-  follow(() => chips.replaceChildren(...Object.keys(ROLES).map(k => h('i', { style: { background: get().colors[k] } })))); return sel(key, el, name);
-}
-const day = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-const compareView = () => h('section.slide.auto', null, column('Draft', 'What you are editing now', () => st.style, 'draft'), st.variants.map(v => { const s = sane(v.style); return column(v.name, 'Saved ' + day(v.at), () => s, 'variant:' + v.id); }));
-function versionsView() {
-  const list = [...st.versions].sort((a, b) => b.n - a.n);
-  return h('section.slide.auto', null, list.length ? list.map(v => { const s = sane(v.style); return column('Version ' + v.n, (v.id === st.current ? 'In use. ' : '') + 'Approved ' + day(v.at), () => s, 'version:' + v.id); }) : h('p.none', null, 'Press Approve when the style feels right. The approved style is kept here as version 1.'));
-}
-
-// The list on the left. One click opens one artboard. null draws a line, a string names the group under it.
+// The list on the left. One click opens one artboard. A string names the group under it, the last word of an entry is its material.
 const VIEWS = [
-  ['all', 'Everything', allView], null,
-  ['colour', 'Colour', colourView], ['contrast', 'Contrast', contrastView], ['headlines', 'Headlines', headlinesView], ['text', 'Text', textView], ['logo', 'Logo', logoView], ['photo', 'Photo', photoView], ['grid', 'Grid', gridView], ['message', 'Message', messageView], ['voice', 'Voice', voiceView],
-  'Print, A4', ['poster', 'Poster', () => posterView('notice')], ['dishA4', 'Dish of the week', () => posterView('dishA4')], ['eventA4', 'Event', () => posterView('eventA4')], ['menu', 'Menu', () => sheet('menu')], ['price', 'Coworking prices', () => sheet('price')],
-  'Digital, Instagram', ['post', 'Post', postView], ['story', 'Dish story', storyView], ['event', 'Announcement', eventView], ['profile', 'Profile', profileView], null,
-  ['compare', 'Variants', compareView], ['versions', 'Versions', versionsView]
+  ['all', 'Everything', allView],
+  'Print, A4', ['poster', 'Poster', () => posterView('notice'), 'notice'], ['dishA4', 'Dish of the week', () => posterView('dishA4'), 'dishA4'], ['eventA4', 'Event', () => posterView('eventA4'), 'eventA4'], ['menu', 'Menu', () => sheet('menu'), 'menu'], ['price', 'Coworking prices', () => sheet('price'), 'price'],
+  'Digital, Instagram', ['post', 'Post', postView, 'dish'], ['story', 'Dish story', storyView, 'story'], ['event', 'Announcement', eventView, 'event'], ['profile', 'Profile', profileView, 'tile'],
+  'Guides', ['message', 'Message', messageView], ['voice', 'Voice', voiceView]
 ];

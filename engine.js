@@ -19,7 +19,10 @@ const Engine = (() => {
     ],
     layout: 'classic',
     pairsOff: {},
-    grid: { margin: 5, gap: 1, logoSize: 32, overlap: true },
+    grid: { logoSize: 32, overlap: true },
+    // Four columns. A4 in millimetres, Instagram in pixels of a 1080 wide post. gutter: between columns, gap: between blocks, head and text: columns the headline and the text take.
+    gridPrint: { x: 15, top: 15, bottom: 15, gutter: 5, gap: 9, head: 4, text: 4 },
+    gridDigital: { x: 60, top: 60, bottom: 60, gutter: 24, gap: 48, head: 4, text: 4 },
     bg: {}, // What a material stands on: 'photo' or a colour. Empty means the choice of the composition.
     art: { depth: 0.9, tint: 85, paper: 0 },
     photo: { light: 0, contrast: 0, warmth: 0, saturation: 0 },

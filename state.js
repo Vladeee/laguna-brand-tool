@@ -1,8 +1,11 @@
 'use strict';
 // The brand being edited, its history, and saving.
 const $ = s => document.querySelector(s), clone = o => JSON.parse(JSON.stringify(o));
-const ROLES = { main: ['Main', 'Signs, posters, big fields'], light: ['Light', 'Paper, text on colour'], second: ['Second', 'Coworking, alternatives'], accent: ['Accent', 'Menu headings, small marks'], dark: ['Dark', 'Text on paper'] };
-const LAYOUTS = [['classic', 'Poster'], ['air', 'Open air'], ['blocks', 'Quiet'], ['press', 'Letterpress'], ['label', 'Label']];
+const ROLES = { main: ['Main', 'Signs, posters, big fields'], second: ['Second', 'Coworking, alternatives'], accent: ['Accent', 'Menu headings, small marks'], light: ['Light', 'Paper, text on colour'], dark: ['Dark', 'Text on paper'] };
+const LAYOUTS = [['classic', 'Headline above the details'], ['air', 'Headline on top'], ['blocks', 'Headline at the bottom'], ['press', 'Wide logo and rules'], ['label', 'Frame and rows']];
+const THEME_NAMES = ['Red', 'Green', 'Sage', 'Open air', 'Quiet', 'Letterpress', 'Label'];
+// The five text styles and what each is for.
+const TEXTS = { tHead: ['Headline', 'Titles of posters, posts and lists'], tSub: ['Subheading', 'Dish names, prices and menu sections'], tBody: ['Text', 'Dates, places and descriptions'], tList: ['List', 'Lines of the menu and the price list'], tSmall: ['Small', 'Notes at the bottom of a sheet'] };
 const FIGMA = [['Red', '#C53223'], ['Brick', '#9C3632'], ['Blue', '#015FA7'], ['Olive', '#A4AA80'], ['Deep green', '#5D6858'], ['Earth', '#927E6B'], ['Sand', '#D4BFB9'], ['Teal', '#2C7C98']];
 
 // Words of the brandbook. Starting copy is a proposal built from the Figma poster.
@@ -26,7 +29,7 @@ const SAMPLE = {
   intro: 'Work a little, stay a while.', passes: 'Daily pass | | 2000 rs\nWeekday pass | Monday to Friday | 9000 rs\nWeekend pass | Saturday and Sunday | 3500 rs\nAll week pass | Monday to Sunday | 11 000 rs\nMonth pass | 30 days | 30 000 rs', passNote: 'Sample prices', feed: Engine.FEED
 };
 const DEFAULT = { ...clone(Engine.DEFAULT), text: TEXT };
-const st = { style: clone(DEFAULT), sample: clone(SAMPLE), section: 'all', sel: '', tab: 'wada', show: 'mock', base: 'main', wheel: 'paint', keep: true, locks: {}, photoPal: 'mangochia', zones: false, grid: false, flash: 0, gridTab: 'Print', open: {}, strip: true, zoom: 0, hand: false, saved: '', undo: [], redo: [], ready: false };
+const st = { style: clone(DEFAULT), sample: clone(SAMPLE), section: 'all', side: 'template', sel: '', text: '', role: '', show: 'mock', base: 'main', wheel: 'paint', keep: true, locks: {}, tab: '', adjust: false, photoPal: 'mangochia', grid: false, flash: 0, lit: 0, gridTab: 'Print', open: {}, strip: true, zoom: 0, hand: false, saved: '', undo: [], redo: [], ready: false };
 const db = BrowserStore.open(), images = {};
 
 const rows = t => t.split('\n').filter(l => l.trim()).map(l => { const p = l.split('|').map(v => v.trim()); return [p[0], p.length > 2 ? p[1] : '', p.length > 1 ? p[p.length - 1] : '']; });
@@ -38,46 +41,54 @@ function content() {
     menu: { sections: [['food', rows(s.food)], ['drinks', rows(s.drinks)]].filter(x => x[1].length), note: s.menuNote }, price: { intro: s.intro, items: rows(s.passes), note: s.passNote }
   };
 }
-/* ---- shared settings and the ones a material keeps for itself ---- */
-// Material of the open view. Nothing in Everything and in the guides, where edits go to the shared settings.
-const mine = () => ALL.find(v => v[0] === st.section)?.[3], cur = () => Engine.worn(st.style, mine());
+/* ---- styles, and what a template changes for itself ---- */
+// Template on the canvas, if any, and the template whose own settings are being edited. The Styles tab always edits the shared ones.
+const shown = () => ALL.find(v => v[0] === st.section)?.[3], mine = () => st.side === 'template' ? shown() : undefined, cur = () => Engine.worn(st.style, mine());
 const flatten = own => Object.entries(own || {}).flatMap(([id, o]) => Object.entries(o).flatMap(([g, v]) => Object.entries(v).map(([k, x]) => [id, g, k, x])));
 const nest = list => { const out = {}; for (const [id, g, k, x] of list) ((out[id] ||= {})[g] ||= {})[k] = x; return out; };
-// Writes back an edited copy of what the material wears. Only what differs from the shared settings becomes its own.
+// Writes back an edited copy of what the template wears. Only what differs from the styles becomes its own.
 function settle(s, id, e) {
-  const list = flatten(s.own).filter(v => v[0] !== id), put = (g, a, b) => { for (const k in { ...a, ...b }) if ((a[k] ?? false) !== (b[k] ?? false)) list.push([id, g, k, b[k] ?? false]); };
+  const list = flatten(s.own).filter(v => v[0] !== id), put = (g, a, b) => { for (const k in b) if (a[k] !== b[k]) list.push([id, g, k, b[k]]); };
   for (const g of Engine.GROUPS) put(g, s[g], e[g]); put('look', { layout: s.layout }, { layout: e.layout });
   for (const k in e) if (!Engine.GROUPS.includes(k) && k !== 'own' && k !== 'layout') s[k] = e[k];
   s.own = nest(list);
 }
-// Colours, composition and case belong to one of the seven options, so a material's own ones do too.
-const ofOption = ([, g, k]) => g === 'colors' || g === 'look' || (g === 'art' && k !== 'tint') || (g === 'type' && k === 'headCase');
-const keep = s => { s.palettes[s.pal] = { own: nest(flatten(s.own).filter(ofOption)), colors: clone(s.colors), depth: s.art.depth, paper: s.art.paper, layout: s.layout, case: s.type.headCase, bg: clone(s.bg) }; return s; };
-const wear = (s, p) => { s.colors = clone(p.colors); s.art.depth = p.depth; s.art.paper = p.paper; s.layout = p.layout; s.type.headCase = p.case; s.bg = clone(p.bg || {}); s.own = nest([...flatten(s.own).filter(v => !ofOption(v)), ...flatten(p.own)]); };
-// Switches the whole brand to one of the options in the header: colours and composition. Edits made to the others are kept.
-function usePalette(i) { if (i === st.style.pal) return; change(s => { keep(s); s.pal = i; wear(s, s.palettes[i]); }, '', true); drawPanel(); refresh(); }
-const resetPalette = () => change(s => wear(s, { ...DEFAULT.palettes[s.pal], own: nest(flatten(s.own).filter(ofOption)) }), '', true);
+// A theme is a full set of styles, with the backgrounds and the changes of single templates that go with them.
+const LOOK = [...Engine.GROUPS, 'layout', 'bg', 'own'], part = s => clone(Object.fromEntries(LOOK.map(k => [k, s[k]]))), keep = s => { s.themes[s.pal] = part(s); return s; }, wear = (s, t) => Object.assign(s, part(t));
+function useTheme(i) { if (i === st.style.pal) return; change(s => { keep(s); s.pal = i; wear(s, s.themes[i]); }, '', true); drawPanel(); refresh(); }
+const resetTheme = () => { change(s => wear(s, DEFAULT.themes[s.pal]), '', true); drawPanel(); refresh(); };
 const backs = o => Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => Engine.LIST.includes(k) && (ROLES[v] || (v === 'photo' && !['menu', 'price'].includes(k)))));
-const inRange = (g, k, v) => g === 'gridPrint' || g === 'gridDigital' ? (k === 'head' || k === 'text' ? Math.min(4, Math.max(2, Math.round(v))) : Math.min(g === 'gridPrint' ? 60 : 300, Math.max(0, v))) : v;
-function saneOwn(own) {
-  return nest(flatten(own && typeof own === 'object' ? own : {}).filter(([id, g, k, v]) => (Engine.LIST.includes(id) || id === 'tile') && (g === 'look' ? k === 'layout' && LAYOUTS.some(l => l[0] === v) : g === 'colors' ? DEFAULT.colors[k] && Color.valid(v) : Engine.GROUPS.includes(g) && k in DEFAULT[g] && typeof v === typeof DEFAULT[g][k])).map(([id, g, k, v]) => [id, g, k, inRange(g, k, v)]));
+const LIMITS = { size: [10, 250], lh: [0.4, 2.5], track: [-30, 60], word: [-60, 80] };
+const inRange = (g, k, v) => g === 'gridPrint' || g === 'gridDigital' ? (k === 'head' || k === 'text' ? Math.min(4, Math.max(2, Math.round(v))) : Math.min(g === 'gridPrint' ? 60 : 300, Math.max(0, v))) : LIMITS[k] && TEXTS[g] ? Math.min(LIMITS[k][1], Math.max(LIMITS[k][0], v)) : v;
+const fine = (g, k, v) => { const d = DEFAULT[g]; return g === 'colors' ? d[k] && Color.valid(v) : d && k in d && typeof v === typeof d[k] && (typeof v !== 'number' || isFinite(v)) && (k !== 'font' || !!Engine.FONTS[v]) && (k !== 'case' || ['typed', 'lower', 'upper'].includes(v)) && (k !== 'color' || v === 'auto' || !!ROLES[v]); };
+const isLayout = v => LAYOUTS.some(l => l[0] === v);
+const saneOwn = own => nest(flatten(own && typeof own === 'object' ? own : {}).filter(([id, g, k, v]) => (Engine.LIST.includes(id) || id === 'tile') && (g === 'look' ? k === 'layout' && isLayout(v) : Engine.GROUPS.includes(g) && fine(g, k, v))).map(([id, g, k, v]) => [id, g, k, inRange(g, k, v)]));
+// Fills a default theme with what is valid in stored data.
+function saneTheme(d, s) {
+  for (const g of Engine.GROUPS) for (const k in d[g]) if (fine(g, k, s?.[g]?.[k])) d[g][k] = inRange(g, k, g === 'colors' ? s[g][k].toUpperCase() : s[g][k]);
+  if (isLayout(s?.layout)) d.layout = s.layout; d.bg = backs(s?.bg); d.own = saneOwn(s?.own); return d;
+}
+// Styles saved before the text styles had one set of numbers for headlines and one for the rest, the same in all seven options.
+function upgrade(s) {
+  s = clone(s); const TYPE = { headSize: 100, headLh: 0.86, headTrack: 0, headWord: -9, textSize: 100, textLh: 1.4, textTrack: 0 };
+  if (!s.gridPrint && s.grid?.margin > 0) for (const [g, k] of [['gridPrint', 2.94], ['gridDigital', 11.9]]) { const v = Math.round(s.grid.margin * k); s[g] = { x: v, top: v, bottom: v }; }
+  if (s.grid?.gap > 0 && !(s.gridPrint?.gap)) { s.gridPrint = { ...s.gridPrint, gap: Math.round(9 * s.grid.gap) }; s.gridDigital = { ...s.gridDigital, gap: Math.round(48 * s.grid.gap) }; }
+  const type = { ...TYPE, ...s.type }, round = v => +v.toFixed(3), TS = ['tHead', 'tSub', 'tBody', 'tList', 'tSmall'];
+  const texts = (i, t, kase) => Object.fromEntries(TS.map(g => { const v = clone(DEFAULT.themes[i][g]), big = g === 'tHead' || v.font !== 'arial', p = big ? 'head' : 'text';
+    v.size = round(v.size * (g === 'tHead' ? t.headSize : t.textSize) / 100); v.lh = round(v.lh * t[p + 'Lh'] / TYPE[p + 'Lh']); v.track = round(v.track + t[p + 'Track']); if (big) { v.word = round(v.word + t.headWord + 9); if (kase && g !== 'tBody') v.case = kase; } return [g, v]; }));
+  const old = { ...s.own }; for (const [k, v] of Object.entries(s.size || {})) { const [, id, t] = k.match(/^(\w+)(Head|Text)$/) || []; if (id && v > 0 && v !== 100) { const key = t === 'Head' ? 'headSize' : 'textSize'; old[id] = { ...old[id], type: { ...old[id]?.type, [key]: type[key] * v / 100 } }; } }
+  const themes = DEFAULT.themes.map((d, i) => { const on = i === s.pal, p = on ? { ...s, depth: s.art?.depth, paper: s.art?.paper, case: s.type?.headCase } : s.palettes?.[i] || {}, base = texts(i, type, p.case);
+    const own = {}; for (const id in { ...old, ...(on ? null : p.own) }) { const { type: a, ...rest } = old[id] || {}, { type: b, ...more } = (on ? {} : p.own?.[id]) || {}; if (!on) for (const g of ['colors', 'look']) delete rest[g]; if (!on && rest.art) rest.art = 'tint' in rest.art ? { tint: rest.art.tint } : {};
+      own[id] = { ...rest, ...more }; const t = { ...a, ...b }; if (!on && a) delete t.headCase; if (b?.headCase) t.headCase = b.headCase; const mine = texts(i, { ...type, ...t }, t.headCase || p.case); for (const g of TS) for (const k in mine[g]) if (mine[g][k] !== base[g][k]) (own[id][g] ||= {})[k] = mine[g][k]; }
+    return { ...base, colors: p.colors, art: { tint: s.art?.tint, depth: p.depth, paper: p.paper }, photo: s.photo, grid: s.grid, gridPrint: s.gridPrint, gridDigital: s.gridDigital, layout: p.layout, bg: p.bg, own }; });
+  return { text: s.text, story: s.story, pal: s.pal, themes, ...(themes[s.pal] || themes[0]) };
 }
 // Stored data is merged over the defaults and checked before use.
 function sane(s) {
-  const d = clone(DEFAULT); if (!s || typeof s !== 'object') return d;
-  for (const k in d.colors) if (Color.valid(s.colors?.[k])) d.colors[k] = s.colors[k].toUpperCase();
-  for (const g of ['grid', 'gridPrint', 'gridDigital', 'art', 'photo', 'type', 'text']) for (const k in d[g]) if (typeof s[g]?.[k] === typeof d[g][k]) d[g][k] = g === 'text' ? s[g][k].slice(0, 400) : s[g][k];
-  // Styles from before the column grid had one margin in per cent and one spacing factor.
-  if (!s.gridPrint && s.grid?.margin > 0) for (const [g, k] of [['gridPrint', 2.94], ['gridDigital', 11.9]]) for (const e of ['x', 'top', 'bottom']) d[g][e] = Math.round(s.grid.margin * k);
-  if (!s.gridPrint && s.grid?.gap > 0) { d.gridPrint.gap = Math.round(9 * s.grid.gap); d.gridDigital.gap = Math.round(48 * s.grid.gap); }
-  for (const g of ['gridPrint', 'gridDigital']) for (const k in d[g]) d[g][k] = inRange(g, k, d[g][k]);
-  d.own = saneOwn(s.own);
-  // Before materials had settings of their own they had only a size, as a share of the common one.
-  if (s.size) d.own = nest(Object.entries(s.size).filter(([, v]) => v > 0 && v !== 100).flatMap(([k, v]) => { const [, id, t] = k.match(/^(\w+)(Head|Text)$/) || [], key = t === 'Head' ? 'headSize' : 'textSize'; return Engine.LIST.includes(id) ? [[id, 'type', key, Math.round(d.type[key] * v / 100)]] : []; }));
-  if (['A', 'B', 'C'].includes(s.story)) d.story = s.story; d.bg = backs(s.bg);
-  if (d.palettes[s.pal]) d.pal = s.pal; if (LAYOUTS.some(l => l[0] === s.layout)) d.layout = s.layout;
-  d.palettes.forEach((p, i) => { const q = s.palettes?.[i]; if (!q) return; for (const k in p.colors) if (Color.valid(q.colors?.[k])) p.colors[k] = q.colors[k].toUpperCase(); if (q.depth >= 0 && q.depth <= 1) p.depth = q.depth; if (q.paper >= 0 && q.paper <= 100) p.paper = q.paper; if (LAYOUTS.some(l => l[0] === q.layout)) p.layout = q.layout; if (['typed', 'lower', 'upper'].includes(q.case)) p.case = q.case; p.bg = backs(q.bg); p.own = saneOwn(q.own); });
-  return keep(d);
+  const d = clone(DEFAULT); if (!s || typeof s !== 'object') return d; if (!s.themes) s = upgrade(s);
+  for (const k in d.text) if (typeof s.text?.[k] === 'string') d.text[k] = s.text[k].slice(0, 400);
+  if (['A', 'B', 'C'].includes(s.story)) d.story = s.story; if (d.themes[s.pal]) d.pal = s.pal;
+  d.themes.forEach((t, i) => saneTheme(t, i === d.pal ? s : s.themes[i])); return wear(d, d.themes[d.pal]);
 }
 function saneSample(s) { const d = clone(SAMPLE); d.feed.forEach((f, i) => { const g = s?.feed?.[i]; if (g && Engine.POSTS.some(p => p[0] === g.t)) f.t = g.t; if (Engine.PHOTOS[g?.img]) f.img = g.img; if (['main', 'second', 'accent', 'light', 'dark'].includes(g?.bg)) f.bg = g.bg; }); for (const k in d) if (typeof d[k] === 'string' && typeof s?.[k] === 'string') d[k] = s[k].slice(0, 3000); for (const k of ['photo', 'storyPhoto', 'eventPhoto', 'noticePhoto']) if (!Engine.PHOTOS[d[k]]) d[k] = SAMPLE[k]; return d; }
 
@@ -86,7 +97,7 @@ const frozen = () => ({ style: clone(st.style), sample: clone(st.sample) });
 // Older drafts: untouched old defaults move to the new ones, anything the owner set stays.
 function modern(s, c, look) {
   if (look < 3) { if (s.colors.dark === '#21281E') s.colors.dark = DEFAULT.colors.dark; s.art.depth = DEFAULT.art.depth; for (const k of ['stand']) if (s.text[k].toLowerCase().replace(/\W/g, '') === TEXT[k].replace(/\W/g, '')) s.text[k] = TEXT[k]; keep(s); }
-  if (look < 5) { for (const [i, c] of [[s.pal, s.colors], ...s.palettes.map((p, i) => [i, p.colors])]) for (const k in c) if (c[k] === '#826E00') c[k] = DEFAULT.palettes[i].colors[k]; } // An olive from the old colour wheel that the owner rejected.
+  if (look < 5) { for (const [i, c] of [[s.pal, s.colors], ...s.themes.map((p, i) => [i, p.colors])]) for (const k in c) if (c[k] === '#826E00') c[k] = DEFAULT.themes[i].colors[k]; } // An olive from the old colour wheel that the owner rejected.
   if (look < 6 && s.story === 'C') s.story = 'A'; // C was a photo fading into colour.
   if (look >= 4) return;
   const g = s.grid, d = DEFAULT.grid; if (g.logoSize === 37) g.logoSize = d.logoSize;
@@ -106,7 +117,7 @@ function step(from, to) { if (!st[from].length) return; st[to].push(frozen()); O
 let timer;
 function saveDraft() {
   if (!db || !st.ready) return; clearTimeout(timer); st.saved = 'Saving…';
-  timer = setTimeout(async () => { try { await db.doc('drafts/main').set({ ...frozen(), look: 7 }); st.saved = 'Saved in this browser'; } catch (e) { st.saved = 'Not saved'; say('This browser refused to save. Use “Save style file” in the menu to keep your work.'); } drawStatus(); }, 700);
+  timer = setTimeout(async () => { try { await db.doc('drafts/main').set({ ...frozen(), look: 8 }); st.saved = 'Saved in this browser'; } catch (e) { st.saved = 'Not saved'; say('This browser refused to save. Use “Save style file” in the menu to keep your work.'); } drawStatus(); }, 700);
 }
 async function write(fn, fail) { if (!db) { say('This browser does not allow saving. Use “Save style file” in the menu.'); return false; } try { await fn(); return true; } catch (e) { say(fail); return false; } }
 let sayT; function say(t) { const n = $('#note'); n.textContent = t; n.hidden = !t; clearTimeout(sayT); if (t) sayT = setTimeout(() => n.hidden = true, 6000); }

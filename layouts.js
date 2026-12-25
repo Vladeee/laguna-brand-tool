@@ -3,25 +3,25 @@
 // 2. A sheet is either one photo from edge to edge or one solid colour. They are never put side by side.
 // The five compositions differ in type, order, colour and detail, not in these rules.
 (() => {
-  const K = Engine.kit, { ground, logo, ink, PHOTOS, SAFE_TOP, SAFE_BOTTOM } = Engine, { BLOCK, HEAVY, TEXT, body, fit, nice, cased, scaleOf } = K, TAU = Math.PI * 2, up = t => t.toUpperCase();
+  const K = Engine.kit, { ground, logo, ink, PHOTOS, SAFE_TOP, SAFE_BOTTOM } = Engine, { TEXT, fit, nice, cased, styled } = K, TAU = Math.PI * 2, up = t => t.toUpperCase();
 
-  // head: where the headline stands. low: above the details at the bottom, base: on the bottom margin with the details above it, top: at the top, under: below the logo.
-  // say: how the details are set. size: headline size as a share of the width. big and shot: headline colours to try on a solid colour and on a photo.
+  // Five arrangements. head: where the headline stands. low: above the details at the bottom, base: on the bottom margin with the details above it, top: at the top, under: below the logo.
+  // title: width and height a list title may take. rows: details stand in ruled rows. big and shot: headline colours to try on a solid colour and on a photo.
   const VOICES = {
-    classic: { head: 'low', say: 'plain', size: 0.265, font: BLOCK, big: ['light', 'dark'], shot: ['light'], title: [0.62, 0.2], side: true, lines: 'section',
+    classic: { head: 'low', big: ['light', 'dark'], shot: ['light'], title: [0.62, 0.2], side: true, lines: 'section',
       bg: { notice: 'main', dishA4: 'photo', eventA4: 'photo', menu: 'light', price: 'second', dish: 'photo', story: 'photo', event: 'main' } },
-    air: { head: 'top', say: 'plain', size: 0.25, font: BLOCK, big: ['accent', 'light', 'dark'], shot: ['accent', 'light'], title: [1, 0.24], lines: 'none',
+    air: { head: 'top', big: ['accent', 'light', 'dark'], shot: ['accent', 'light'], title: [1.06, 0.255], lines: 'none',
       bg: { notice: 'photo', dishA4: 'photo', eventA4: 'second', menu: 'main', price: 'light', dish: 'photo', story: 'photo', event: 'photo' } },
-    blocks: { head: 'base', say: 'caps', size: 0.15, font: BLOCK, track: 0.035, big: ['light', 'dark'], shot: ['light'], title: [0.5, 0.11], side: true, lines: 'none', small: 0.86,
+    blocks: { head: 'base', sign: 0.8, big: ['light', 'dark'], shot: ['light'], title: [0.877, 0.193], side: true, lines: 'none',
       bg: { notice: 'main', dishA4: 'photo', eventA4: 'second', menu: 'light', price: 'main', dish: 'photo', story: 'photo', event: 'main' } },
-    press: { head: 'under', say: 'strong', size: 0.2, font: HEAVY, big: ['dark', 'light'], shot: ['light'], title: [0.8, 0.18], lines: 'bold', mast: true,
+    press: { head: 'under', big: ['dark', 'light'], shot: ['light'], title: [1.067, 0.24], lines: 'bold', mast: true,
       bg: { notice: 'main', dishA4: 'photo', eventA4: 'light', menu: 'light', price: 'second', dish: 'photo', story: 'photo', event: 'light' } },
-    label: { head: 'under', say: 'rows', size: 0.175, font: BLOCK, track: 0.02, big: ['light', 'dark'], shot: ['light'], title: [0.8, 0.18], lines: 'row', frame: true,
+    label: { head: 'under', big: ['light', 'dark'], shot: ['light'], title: [1.212, 0.273], lines: 'row', rows: true, frame: true,
       bg: { notice: 'main', dishA4: 'photo', eventA4: 'second', menu: 'light', price: 'second', dish: 'photo', story: 'photo', event: 'second' } }
   };
   const voice = s => VOICES[s.layout] || VOICES.classic, bgOf = (s, id) => s.bg[id] || voice(s).bg[id];
   // The style as one material wears it: the shared settings with its own ones on top.
-  const GROUPS = ['colors', 'type', 'photo', 'art', 'grid', 'gridPrint', 'gridDigital'];
+  const GROUPS = ['tHead', 'tSub', 'tBody', 'tList', 'tSmall', 'colors', 'photo', 'art', 'grid', 'gridPrint', 'gridDigital'];
   function worn(s, id) { const o = s.own[id]; if (!o) return s; const out = { ...s, ...o.look }; for (const g of GROUPS) if (o[g]) out[g] = { ...s[g], ...o[g] }; return out; }
 
   /* ---- colour ---- */
@@ -64,32 +64,34 @@
   }
   function page(x, s, id, bg) {
     const V = voice(s), b = box(s, id, bg), shot = bg === 'photo'; if (!shot) { ground(x, s, bg, b.W, b.H); if (b.f) frame(x, ...b.f, bigOn(s, V, bg), s.colors[bg]); paper(x, s, b.W, b.H); }
-    return { ...b, V, shot, ink: shot ? s.colors.light : pick(s, bg, V.mast ? ['dark', 'light'] : ['light', 'dark'], 4.5), big: shot ? pick(s, 'dark', V.shot) : bigOn(s, V, bg), g: b.gap * (V.head === 'top' ? 1.25 : 1) };
+    return { ...b, V, shot, bg, ink: shot ? s.colors.light : pick(s, bg, V.mast ? ['dark', 'light'] : ['light', 'dark'], 4.5), big: shot ? pick(s, 'dark', V.shot) : bigOn(s, V, bg), g: b.gap * (V.head === 'top' ? 1.25 : 1) };
   }
   // The photo slides under the text until its subject stands in the free part of the sheet.
   function shoot(x, s, id, img, W, H, from, to) { const P = PHOTOS[id], k = W / 1080, y = Math.max(0, Math.min(1920 * k - H, P.cy * k - (from + to) / 2)) / k; Engine.photo(x, s, img, 0, 0, W, H, { top: y }); return y; }
   function shades(x, s, W, H, a, b) { if (a) K.shadeTop(x, s, W, Math.min(H * 0.62, a * 1.55)); if (b < H) K.tint(x, s, W, Math.max(0, b - H * 0.17), Math.min(H, b + H * 0.1), '#000000', 0.58); }
 
   /* ---- pieces of a column. Each knows its height and draws from its top ---- */
-  const typeHead = (s, V, size, color) => ({ font: V.font, size, color, lh: s.type.headLh * (V.track ? 1.08 : 1), track: s.type.headTrack / 100 + (V.track || 0), word: s.type.headWord / 100 + (V.font === HEAVY ? 0.08 : 0), balance: 1 });
+  // Sizes the styles are drawn at, as a share of the width of the template.
+  const BASE = { tHead: 0.265, tSub: 0.06, tBody: 0.042, tList: 0.0345, tSmall: 0.022 };
+  let marks = []; // Where each text style stands on the last drawn template, for clicks and for the size shown in the panel.
+  // full: what 100% would be here.
+  const note = (P, key, y, h, size, full) => marks.push({ key, x: P.m, y, w: P.w, h, size, full });
+  // The colour of a style: the chosen role, or the automatic one when the choice would vanish in the background.
+  const tone = (s, P, key, auto) => { const c = s.colors[s[key].color]; return c && (P.shot || Color.contrast(c, s.colors[P.bg]) >= Engine.VISIBLE) ? c : auto; };
   // A headline as big as its share of the width allows, made smaller until every word and the whole block fit.
-  function headline(x, s, P, str, base, k, high, whole = false) {
-    const t = cased(s, str), o = z => ({ ...typeHead(s, P.V, z, P.big), x: P.m, max: P.span(P.head) }); let z = base * k; K.setFont(x, P.V.font, 100); const tr = typeHead(s, P.V, 100).track * 100, word = Math.max(...t.split(whole ? '\n' : /\s+/).map(v => x.measureText(v).width + tr * (v.length - (tr < 0 ? 1 : 0))));
-    z = Math.min(z, P.span(P.head) / word * 100); const over = z => { const h = K.text(x, t, { ...o(z), y: 0, dry: 1 }); return h > high || (h - K.capOf(x, P.V.font, z)) / (z * o(z).lh) > 3.3; }; while (z > 24 && over(z)) z *= 0.97; // Four lines at most.
-    return { h: K.text(x, t, { ...o(z), y: 0, dry: 1 }), low: z * K.DROP * (/[gjpqy,]/.test(t) ? 1 : 0.2), draw: y => K.text(x, t, { ...o(z), y }) };
+  function headline(x, s, P, str, k, high, whole = false) {
+    const v = s.tHead, font = Engine.FONTS[v.font], t = cased(v, str), max = P.span(P.head), color = tone(s, P, 'tHead', P.big), tr = v.track, put = (z, o) => styled(x, s, 'tHead', str, { x: P.m, max, size: z, color, ...o });
+    K.setFont(x, font, 100); const word = Math.max(...t.split(whole ? '\n' : /\s+/).map(w => x.measureText(w).width + tr * (w.length - (tr < 0 ? 1 : 0)))); const full = P.W * BASE.tHead * k; let z = Math.min(full * v.size / 100, max / word * 100);
+    const over = z => { const h = put(z, { y: 0, dry: 1 }); return h > high || (h - K.capOf(x, font, z)) / (z * v.lh) > 3.3; }; while (z > 24 && over(z)) z *= 0.97; // Four lines at most.
+    const h = put(z, { y: 0, dry: 1 }); return { h, low: z * K.DROP * (/[gjpqy,]/.test(t) ? 1 : 0.2), draw: y => { note(P, 'tHead', y, h, z, full); put(z, { y }); } };
   }
-  const airy = s => s.type.textLh / 1.4; // Text set in another manner keeps its own line height and follows the setting in proportion.
-  const caps = (x, s, t, o) => K.text(x, up(t), { lh: 1.6 * airy(s), balance: 1, ...o, track: 0.12 + s.type.textTrack / 100 }); // Spaced capitals in Arial.
-  // The details under a headline. lead: names of dishes, set larger.
-  function details(x, s, P, list, k, lead) {
-    const { V, W, m, w, ink: col } = P, max = P.span(P.text), ls = list.filter(Boolean); if (!ls.length) return null; const run = f => ({ h: f(0, 1), draw: y => f(y, 0) });
-    if (V.say === 'rows') { const z = W * (lead ? 0.042 : 0.036) * k, pad = z * 0.95, hs = ls.map(t => body(x, s, t, { x: m, y: 0, size: z, max, dry: 1 })); return run((y, dry) => { let e = y; ls.forEach((t, i) => { if (!dry) { rule(x, m, e, w, 2, col, 0.55); body(x, s, t, { x: m, y: e + pad, size: z, color: col, max }); } e += pad * (i < ls.length - 1 ? 2 : 1) + hs[i]; }); return e - y; }); }
-    if (V.say === 'strong') { const z = W * (lead ? 0.062 : 0.054) * k, o = { ...typeHead(s, { font: BLOCK }, z, col), lh: 1.02 * airy(s), x: m, max }; return run((y, dry) => K.text(x, up(ls.join('\n')), { ...o, y, dry })); }
-    if (V.say === 'caps') { const z = W * (lead ? 0.029 : 0.026) * k; return run((y, dry) => caps(x, s, ls.join('\n'), { x: m, y, dry, size: z, color: col, max })); }
-    if (lead && V.head === 'low') { const z = W * 0.06 * k; return run((y, dry) => K.text(x, cased(s, ls.join('\n')), { ...typeHead(s, V, z, col), lh: s.type.headLh * 1.12, x: m, y, dry, max })); }
-    const z = W * 0.042 * k; return run((y, dry) => body(x, s, ls.join('\n'), { x: m, y, dry, size: z, color: col, max, balance: 1 }));
+  // Lines of text in one style: details under a headline, an intro, a note.
+  function lines(x, s, P, key, list, k = 1) {
+    const ls = list.filter(Boolean); if (!ls.length) return null; const full = P.W * BASE[key] * k, z = full * s[key].size / 100, max = P.span(P.text), color = tone(s, P, key, P.ink), one = (t, y, dry) => styled(x, s, key, t, { x: P.m, y, dry, size: z, color, max });
+    if (!P.V.rows || key === 'tSmall') { const h = one(ls.join('\n'), 0, 1); return { h, draw: y => { note(P, key, y, h, z, full); one(ls.join('\n'), y); } }; }
+    const pad = z * 0.95, hs = ls.map(t => one(t, 0, 1)), h = hs.reduce((a, b) => a + b, 0) + pad * (2 * ls.length - 1); // Ruled rows.
+    return { h, draw: y => { note(P, key, y, h, z, full); ls.forEach((t, i) => { rule(x, P.m, y, P.w, 2, P.ink, 0.55); one(t, y + pad); y += pad * 2 + hs[i]; }); } };
   }
-  const fine = (x, s, P, t, k = 1) => { if (!t) return null; const z = P.W * 0.022 * k, f = (y, dry) => (P.V.say === 'caps' || P.V.say === 'strong' ? caps(x, s, t, { x: P.m, y, dry, size: z * 0.82, color: P.ink, max: P.span(P.text) }) : body(x, s, t, { x: P.m, y, dry, size: z, color: P.ink, max: P.span(P.text) })); return { h: f(0, 1), draw: y => f(y, 0) }; };
   const mark = (x, P, w, color, sub) => ({ h: w * (sub ? 0.36 : 0.231), draw: y => logo(x, P.m, y, w, color, sub) });
   const bar = (x, P, h = 7) => ({ h, draw: y => rule(x, P.m, y, P.w, h, P.ink) });
   // Lays pieces down from a line or up from it. Returns the free edge.
@@ -99,22 +101,23 @@
   /* ---- posters, posts, stories ---- */
   // o: id, bg, img, shotId, head, list, small, lead, sign (show the logo), at (another place for the headline), wide
   function poster(x, s, o) {
-    const P = page(x, s, o.id, o.bg), { V, W, H, shot, g } = P, [h1, t1] = scaleOf(s), at = o.at || (shot && V.head === 'under' ? 'low' : V.head), room = P.end - P.top, lw = W * s.grid.logoSize / 100 * (P.V.say === 'caps' ? 0.8 : 1);
+    const P = page(x, s, o.id, o.bg), { V, W, H, shot, g } = P, at = o.at || (shot && V.head === 'under' ? 'low' : V.head), room = P.end - P.top, lw = W * s.grid.logoSize / 100 * (V.sign || 1);
     const sign = o.sign && (V.mast && !shot ? mark(x, P, P.w * Math.min(1, s.grid.logoSize / 38), P.ink) : mark(x, P, lw, shot ? s.colors.light : P.big, o.sub && at === 'low'));
-    const lineUnder = !shot && sign && (V.mast || V.frame) ? bar(x, P, V.mast ? 7 : 2) : null; let info, note, others, q = 1;
-    do { info = details(x, s, P, o.list || [], t1 * q, o.lead); note = fine(x, s, P, o.small, t1 * Math.max(q, 0.8)); others = tall([sign, lineUnder, info, note], g) + g * 2.2; q -= 0.05; } while (others > room * 0.8 && q > 0.45); // Wide margins and narrow text make the details smaller, so that they never meet the headline.
-    const head = headline(x, s, P, o.head, W * V.size * (o.k || 1), h1, Math.max(60, Math.min(room - others, shot ? room * 0.27 : 1e9)), o.whole);
-    const [a, b] = { low: [[sign], [head, info, note]], base: [[sign], [info, note, head]], top: [[head], [info, note, sign]], under: [[sign, lineUnder, head], [info, note]] }[at], y = P.end - tall(b, g), low = P.top + tall(a, g);
+    const lineUnder = !shot && sign && (V.mast || V.frame) ? bar(x, P, V.mast ? 7 : 2) : null; let info, foot, others, q = 1;
+    do { info = lines(x, s, P, o.lead ? 'tSub' : 'tBody', o.list || [], q); foot = lines(x, s, P, 'tSmall', [o.small], Math.max(q, 0.8)); others = tall([sign, lineUnder, info, foot], g) + g * 2.2; q -= 0.05; } while (others > room * 0.8 && q > 0.45); // Wide margins and narrow text make the details smaller, so that they never meet the headline.
+    const head = headline(x, s, P, o.head, o.k || 1, Math.max(60, Math.min(room - others, shot ? room * 0.27 : 1e9)), o.whole);
+    const [a, b] = { low: [[sign], [head, info, foot]], base: [[sign], [info, foot, head]], top: [[head], [info, foot, sign]], under: [[sign, lineUnder, head], [info, foot]] }[at], y = P.end - tall(b, g), low = P.top + tall(a, g);
     if (shot) { shoot(x, s, o.shot, o.img, W, H, a.some(Boolean) ? low : 0, b.some(Boolean) ? y : H); shades(x, s, W, H, a.some(Boolean) ? low : 0, b.some(Boolean) ? y : H); }
     down(P.top, a, g); down(y, b, g);
   }
   // The post from the owner's Figma: two lines set to one width, the dish standing in front of them.
   function lockup(x, s, c, img, bg) {
-    const P = page(x, s, 'dish', bg), { W, H, m } = P, [h1, t1] = scaleOf(s), D = PHOTOS[c.photo], shot = P.shot, hw = P.span(P.head) * Math.min(1, h1), track = s.type.headTrack / 100, set = (y, color) => { const a = fit(x, up(c.word), m, y, hw, color, track), gap = W * 0.024 * P.loose + (s.type.headLh - 0.86) * a; return a + gap + fit(x, 'OF THE WEEK', m, y + a + gap, hw, color, track); };
-    const info = details(x, s, P, [c.name, nice(c.price)], t1, true), y = P.end - (info?.h || 0), low = P.top + set(-9e4, 'transparent'), rim = D.plate && Math.min(D.plate[1] - D.plate[3], ...(D.extra || []).map(p => p[1])); let off = 0;
+    const wide = t => s.tHead.case === 'lower' ? t.toLowerCase() : up(t); // Capitals unless small letters are asked for.
+    const P = page(x, s, 'dish', bg), { W, H, m } = P, v = s.tHead, font = Engine.FONTS[v.font], D = PHOTOS[c.photo], shot = P.shot, hw = P.span(P.head) * Math.min(1, v.size / 100), track = v.track / 100, set = (y, color) => { const a = fit(x, wide(c.word), m, y, hw, color, track, font), gap = W * 0.024 * P.loose + (v.lh - 0.86) * a; return a + gap + fit(x, wide('of the week'), m, y + a + gap, hw, color, track, font); };
+    const info = lines(x, s, P, 'tSub', [c.name, nice(c.price)]), y = P.end - (info?.h || 0), low = P.top + set(-9e4, 'transparent'), rim = D.plate && Math.min(D.plate[1] - D.plate[3], ...(D.extra || []).map(p => p[1])); let off = 0;
     const from = rim && s.grid.overlap ? 2 * (D.cy - rim + low - hw * 0.045) - y : low; // The rim of the dish covers only the feet of the second line.
     if (shot) { off = shoot(x, s, c.photo, img, W, H, from, y); shades(x, s, W, H, low * 0.72, y); }
-    set(P.top, P.big);
+    K.setFont(x, font, 100); const unit = 1e4 / (x.measureText(wide(c.word)).width + v.track * c.word.length); note(P, 'tHead', P.top, low - P.top, hw * unit / 100, P.span(P.head) * unit / 100); set(P.top, tone(s, P, 'tHead', P.big));
     if (shot && s.grid.overlap && D.plate) {
       const [cx, cy, rx, ry, rot] = D.plate; x.save(); x.beginPath(); x.ellipse(cx, cy - off, rx, ry, rot, 0, TAU); if (D.extra) { D.extra.forEach(([p, q], i) => i ? x.lineTo(p, q - off) : x.moveTo(p, q - off)); x.closePath(); }
       x.clip('nonzero'); shoot(x, s, c.photo, img, W, H, from, y); shades(x, s, W, H, low * 0.72, y); x.restore();
@@ -125,24 +128,25 @@
   /* ---- lists: menu and prices ---- */
   // Names, notes and prices stand in columns, each with its own left edge. The title is on top, the list stands on the bottom margin.
   function listing(x, s, o) {
-    const P = page(x, s, o.id, o.bg), { V, W, m, w, ink: col, big, g } = P, [h1, t1] = scaleOf(s), gap = P.loose, R = m + w, px = P.col(3), rows = o.sections.flatMap(q => q[1]), three = o.days && rows.some(i => i[1]), side = V.side && !o.days, x0 = side ? P.col(1) : m, dx = P.col(1), foot = V.head === 'top';
-    const lw = W * s.grid.logoSize / 100 * (V.mast ? 1 : 0.8), sign = mark(x, P, lw, V.mast ? col : big), [tw, th] = V.title; K.setFont(x, V.font, 100); const word = cased(s, o.title), natural = x.measureText(word).width / 100 + typeHead(s, V, 1).track * word.length, z0 = Math.min(w / natural, Math.min(w * tw / natural, W * th / K.capOf(x, V.font, 1)) * h1);
-    const title = { h: K.text(x, word, { ...typeHead(s, V, z0, big), y: 0, x: m, dry: 1 }), low: /[gp]/.test(word) ? z0 * K.DROP * 0.6 : 0, draw: y => K.text(x, word, { ...typeHead(s, V, z0, big), y, x: m }) }, intro = o.intro && details(x, s, P, [o.intro], t1), line = V.mast || V.frame ? bar(x, P, V.mast ? 7 : 2) : null;
-    const head = foot ? [title, intro] : [sign, line, title, intro], note = fine(x, s, P, o.note), end = [note, foot && sign], stop = P.end - tall(end, g), y0 = P.top + tall(head, g * 1.1);
+    const P = page(x, s, o.id, o.bg), { V, W, m, w, big, g } = P, gap = P.loose, R = m + w, px = P.col(3), rows = o.sections.flatMap(q => q[1]), three = o.days && rows.some(i => i[1]), side = V.side && !o.days, x0 = side ? P.col(1) : m, dx = P.col(1), low = V.head === 'top', vh = s.tHead, vs = s.tSub, col = tone(s, P, 'tList', P.ink), subCol = tone(s, P, 'tSub', vs.font === 'arial' ? P.ink : big), sf = Engine.FONTS[vs.font], hf = Engine.FONTS[vh.font];
+    const lw = W * s.grid.logoSize / 100 * (V.mast ? 1 : 0.8), sign = mark(x, P, lw, V.mast ? P.ink : big), [tw, th] = V.title; K.setFont(x, hf, 100); const word = cased(vh, o.title), natural = x.measureText(word).width / 100 + vh.track / 100 * word.length, full = Math.min(w * tw / natural, W * th / K.capOf(x, hf, 1)), z0 = Math.min(w / natural, full * vh.size / 100);
+    const put = (y, dry) => styled(x, s, 'tHead', o.title, { size: z0, color: tone(s, P, 'tHead', big), y, x: m, dry }), hh = put(0, 1), title = { h: hh, low: /[gp]/.test(word) ? z0 * K.DROP * 0.6 : 0, draw: y => { note(P, 'tHead', y, hh, z0, full); put(y); } }, intro = o.intro && lines(x, s, P, 'tBody', [o.intro]), line = V.mast || V.frame ? bar(x, P, V.mast ? 7 : 2) : null;
+    const head = low ? [title, intro] : [sign, line, title, intro], foot = lines(x, s, P, 'tSmall', [o.note]), end = [foot, low && sign], stop = P.end - tall(end, g), y0 = P.top + tall(head, g * 1.1), item = (t, q) => styled(x, s, 'tList', t, { color: col, balance: 0, ...q });
     const hang = (z, k, y, dry) => {
-      K.setFont(x, TEXT, z); const cap = K.capOf(x, TEXT, z), step = z * (0.75 + 0.95 * gap) * k * airy(s); let first = true;
+      const cap = K.capOf(x, Engine.FONTS[s.tList.font], z), step = z * (0.75 + 0.95 * gap) * k * s.tList.lh / 1.4; let first = true;
       for (const [t, items] of o.sections) {
-        if (!first) y += z * (V.lines === 'none' || V.lines === 'row' ? 2.7 : 1.6) * gap * k; const zt = z * (V.say === 'caps' ? 0.8 : 1.75), sect = t && V.lines !== 'none' && V.lines !== 'row'; if (sect) { if (!dry) rule(x, m, y, w, V.lines === 'bold' ? 5 : 2, col); y += z * 1.3; }
-        if (t) { const f = q => V.say === 'caps' ? caps(x, s, t, { ...q, size: zt, color: col }) : K.text(x, cased(s, t), { ...typeHead(s, V, zt, big), ...q }); const c = V.say === 'caps' ? K.capOf(x, TEXT, zt) : K.capOf(x, V.font, zt); if (side) f({ x: m, y: y + Math.max(cap, c), from: 'bottom', dry }); else { f({ x: m, y: y + c, from: 'bottom', dry }); y += c + z * 1.35; } if (side) y += Math.max(0, c - cap); }
+        if (!first) y += z * (V.lines === 'none' || V.lines === 'row' ? 2.7 : 1.6) * gap * k; const zt = z * 1.75 * vs.size / 100; if (t && V.lines !== 'none' && V.lines !== 'row') { if (!dry) rule(x, m, y, w, V.lines === 'bold' ? 5 : 2, P.ink); y += z * 1.3; }
+        if (t) { const c = K.capOf(x, sf, zt), at = side ? y + Math.max(cap, c) : y + c; if (!dry) note(P, 'tSub', at - c, c, zt, z * 1.75); styled(x, s, 'tSub', t, { size: zt, color: subCol, x: m, y: at, from: 'bottom', dry }); y += side ? Math.max(0, c - cap) : c + z * 1.35; }
+        const y1 = y;
         items.forEach(([n, d, p], i) => {
-          if (i || (o.days && !t)) { if (V.lines !== 'none' && (V.lines === 'row' || o.days)) { if (!dry) rule(x, x0, y, R - x0, 2, col, 0.45); y += step * 0.62; } }
-          const base = y + cap, max = (three ? dx : px) - x0 - P.gutter * 0.6; y += body(x, s, n, { dry, x: x0, y, size: z, color: col, max }); if (three && d) body(x, s, d, { dry, x: dx, y: base, from: 'bottom', size: z, color: col }); if (p) body(x, s, nice(p), { dry, x: px, y: base, from: 'bottom', size: z, color: col });
-          if (!three && d) { const e = z * 0.78, dc = K.capOf(x, TEXT, e); x.globalAlpha = 0.76; y += e * 1.36 - dc; y += body(x, s, d, { dry, x: x0, y, size: e, color: col, max, lh: 1.3 }); x.globalAlpha = 1; }
+          if (i || (o.days && !t)) { if (V.lines !== 'none' && (V.lines === 'row' || o.days)) { if (!dry) rule(x, x0, y, R - x0, 2, P.ink, 0.45); y += step * 0.62; } }
+          const base = y + cap, max = (three ? dx : px) - x0 - P.gutter * 0.6; y += item(n, { dry, x: x0, y, size: z, max }); if (three && d) item(d, { dry, x: dx, y: base, from: 'bottom', size: z }); if (p) item(nice(p), { dry, x: px, y: base, from: 'bottom', size: z });
+          if (!three && d) { const e = z * 0.78; x.globalAlpha = 0.76; y += e * 1.36 - K.capOf(x, Engine.FONTS[s.tList.font], e); y += item(d, { dry, x: x0, y, size: e, max, lh: 1.3 * s.tList.lh / 1.4 }); x.globalAlpha = 1; }
           if (i < items.length - 1) y += V.lines === 'row' || (o.days && V.lines !== 'none') ? step * 0.62 : step;
-        }); first = false;
+        }); first = false; if (!dry) marks.push({ key: 'tList', x: x0, y: y1, w: R - x0, h: y - y1, size: z, full: W * BASE.tList });
       } return y;
     };
-    const free = stop - (end.some(Boolean) ? g * 1.4 : 0) - y0 - g * 1.4, high = (z, k) => hang(z, k, 0, 1), fits = z => { K.setFont(x, TEXT, z); const wide = n => Math.max(0, ...rows.map(i => x.measureText(nice(i[n])).width)); return wide(2) <= P.c && (!three || (wide(0) <= P.c && wide(1) <= P.span(2))); }; let z = W * 0.0345 * t1 * (V.small || 1), k = o.days ? 1.35 : 1; while (z > 25 && (high(z, k) > free || !fits(z))) z -= 0.5; while (k > 0.5 && high(z, k) > free) k -= 0.05; while (z > 14 && high(z, k) > free) z -= 0.5;
+    const free = stop - (end.some(Boolean) ? g * 1.4 : 0) - y0 - g * 1.4, high = (z, k) => hang(z, k, 0, 1), fits = z => { const { font, track } = s.tList; K.setFont(x, Engine.FONTS[font], z); const wide = n => Math.max(0, ...rows.map(i => { const t = cased(s.tList, nice(i[n])); return x.measureText(t).width + Math.max(0, track / 100 * z * t.length); })); return wide(2) <= P.c && (!three || (wide(0) <= P.c && wide(1) <= P.span(2))); }; let z = W * BASE.tList * s.tList.size / 100, k = o.days ? 1.35 : 1; while (z > 25 && (high(z, k) > free || !fits(z))) z -= 0.5; while (k > 0.5 && high(z, k) > free) k -= 0.05; while (z > 14 && high(z, k) > free) z -= 0.5;
     down(P.top, head, g * 1.1); hang(z, k, y0 + g * 1.4 + Math.max(0, free - high(z, k)), 0); down(stop, end, g);
   }
 
@@ -154,9 +158,9 @@
     eventA4: { ...A4, title: 'Event', view: 'eventA4', draw: (x, s, c, im, bg) => poster(x, s, { id: 'eventA4', bg, shot: c.event.photo, img: im[c.event.photo], head: c.event.title, k: 0.92, list: [c.event.date, c.event.time, c.event.place], sign: true }) },
     menu: { ...A4, title: 'Menu', view: 'menu', draw: (x, s, c, im, bg) => listing(x, s, { id: 'menu', bg, title: 'menu', sections: c.menu.sections, note: c.menu.note }) },
     price: { ...A4, title: 'Coworking prices', view: 'price', draw: (x, s, c, im, bg) => listing(x, s, { id: 'price', bg, title: 'co-working', intro: c.price.intro, sections: [['', c.price.items]], note: c.price.note, days: true }) },
-    dish: { group: 'digital', title: 'Post', view: 'post', format: 'Post, 1080 × 1350', W: 1080, H: 1350, draw: (x, s, c, im, bg) => voice(s) === VOICES.classic ? lockup(x, s, c.dish, im[c.dish.photo], bg) : poster(x, s, { id: 'dish', bg, shot: c.dish.photo, img: im[c.dish.photo], head: week(c.dish), whole: true, k: 0.9, list: [c.dish.name, nice(c.dish.price)], lead: true, sign: bg !== 'photo' }) },
+    dish: { group: 'digital', title: 'Dish post', view: 'post', format: 'Post, 1080 × 1350', W: 1080, H: 1350, draw: (x, s, c, im, bg) => voice(s) === VOICES.classic ? lockup(x, s, c.dish, im[c.dish.photo], bg) : poster(x, s, { id: 'dish', bg, shot: c.dish.photo, img: im[c.dish.photo], head: week(c.dish), whole: true, k: 0.9, list: [c.dish.name, nice(c.dish.price)], lead: true, sign: bg !== 'photo' }) },
     story: { ...STORY, title: 'Dish story', view: 'story', draw: (x, s, c, im, bg, kind = s.story) => poster(x, s, { id: 'story', bg, shot: c.story.photo, img: im[c.story.photo], head: c.story.name, k: 0.78, sign: kind === 'B', at: kind === 'C' ? 'top' : 'low' }) },
-    event: { ...STORY, title: 'Announcement', view: 'event', draw: (x, s, c, im, bg) => poster(x, s, { id: 'event', bg, shot: c.event.photo, img: im[c.event.photo], head: c.event.title, list: [c.event.date, c.event.time, c.event.place], sign: true }) }
+    event: { ...STORY, title: 'Event story', view: 'event', draw: (x, s, c, im, bg) => poster(x, s, { id: 'event', bg, shot: c.event.photo, img: im[c.event.photo], head: c.event.title, list: [c.event.date, c.event.time, c.event.place], sign: true }) }
   };
   const LIST = Object.keys(MATERIALS); Object.defineProperty(MATERIALS, 'tile', { value: { group: 'digital', W: 1080, H: 1440 } }); // The tile is not a material of its own.
 
@@ -170,7 +174,7 @@
   }
   function render(canvas, id, style, content, images, pxWidth, kind, guides) {
     style = worn(style, id);
-    const M = MATERIALS[id], bg = bgOf(style, id); Engine.custom(canvas, M.W, M.H, pxWidth, x => { M.draw(x, style, content, images, bg, kind); if (guides) columns(x, style, id, bg); });
+    const M = MATERIALS[id], bg = bgOf(style, id); marks = []; Engine.custom(canvas, M.W, M.H, pxWidth, x => { M.draw(x, style, content, images, bg, kind); if (guides) columns(x, style, id, bg); }); canvas.marks = marks;
   }
   Object.assign(Engine, { MATERIALS, LIST, VOICES, GROUPS, worn, bgOf, box, tile, render });
 })();

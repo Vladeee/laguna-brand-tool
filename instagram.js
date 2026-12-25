@@ -32,8 +32,8 @@ function postScreen() {
 }
 // l is the dish layout, or null for the announcement.
 function storyScreen(l) {
-  const pct = v => v / 19.2 + '%', top = h('div.zone', { style: { top: 0, height: pct(Engine.SAFE_TOP) } }), low = h('div.zone', { style: { bottom: 0, height: pct(Engine.SAFE_BOTTOM) } }, 'keep free of text'); follow(() => top.hidden = low.hidden = !st.zones);
-  return screen('story', h('div.media', null, l ? mat('story', () => st.style, l) : mat('event'), top, low, h('div.prog', null, h('i'), h('i'), h('i')), h('div.usr', null, avatar(), h('b', null, HANDLE), h('span', null, '2h'), igi('more', 20), igi('close', 22))), h('div.say', null, h('span', null, 'Send message'), igi('heart'), igi('send')));
+  const pct = v => v / 19.2 + '%', top = h('div.zone', { style: { top: 0, height: pct(Engine.SAFE_TOP) } }), low = h('div.zone', { style: { bottom: 0, height: pct(Engine.SAFE_BOTTOM) } }, 'keep free of text'); follow(() => top.hidden = low.hidden = !gridOn());
+  return screen('story', h('div.media', null, l ? mat('story', l) : mat('event'), top, low, h('div.prog', null, h('i'), h('i'), h('i')), h('div.usr', null, avatar(), h('b', null, HANDLE), h('span', null, '2h'), igi('more', 20), igi('close', 22))), h('div.say', null, h('span', null, 'Send message'), igi('heart'), igi('send')));
 }
 /* ---- photo scenes: blank photographs, live screens laid into them ---- */
 // Projects a w x h box onto four points: top left, top right, bottom right, bottom left.

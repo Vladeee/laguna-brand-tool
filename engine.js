@@ -3,33 +3,29 @@ const Engine = (() => {
   const HEAVY = '"Block Berthold Heavy"', BLOCK = '"Block Berthold"', TEXT = 'Arial, Arimo, sans-serif';
   const LOGO = new Path2D(LOGO_PATH), TAU = Math.PI * 2;
 
-  const DEFAULT = {
-    pal: 0,
-    colors: { main: '#C53223', second: '#015FA7', accent: '#A1291D', light: '#F5F5F5', dark: '#171C15' },
-    // The three main colours to choose from. The one in use lives in colors and art.depth.
-    palettes: [
-      // 1 to 3 are the main colours with the first composition. 4 to 7 each bring their own composition, see layouts.js.
-      { colors: { main: '#C53223', second: '#015FA7', accent: '#A1291D', light: '#F5F5F5', dark: '#171C15' }, depth: 0.9, paper: 0, layout: 'classic', case: 'typed' },
-      { colors: { main: '#738967', second: '#9C3632', accent: '#C53223', light: '#F5F5F5', dark: '#171C15' }, depth: 0, paper: 0, layout: 'classic', case: 'typed' },
-      { colors: { main: '#7F9871', second: '#D4BFB9', accent: '#9C3632', light: '#F5F5F5', dark: '#171C15' }, depth: 0, paper: 0, layout: 'classic', case: 'typed' },
-      { colors: { main: '#084733', second: '#F17147', accent: '#F5BE3D', light: '#F8F3E7', dark: '#5A0F08' }, depth: 0, paper: 0, layout: 'air', case: 'upper' },
-      { colors: { main: '#015D2C', second: '#C9B9A6', accent: '#8DB59A', light: '#F3F3EB', dark: '#1B1A17' }, depth: 0, paper: 0, layout: 'blocks', case: 'upper' },
-      { colors: { main: '#C85C43', second: '#251A15', accent: '#8E2A1E', light: '#D3C0A6', dark: '#1A100C' }, depth: 0, paper: 60, layout: 'press', case: 'upper' },
-      { colors: { main: '#A4431C', second: '#2C4630', accent: '#FFA4B0', light: '#E9E2D4', dark: '#33170D' }, depth: 0, paper: 45, layout: 'label', case: 'upper' }
-    ],
-    layout: 'classic',
-    grid: { logoSize: 32, overlap: true },
+  // A text style. size: per cent of the size each template is drawn at, lh: line height, track: letter spacing and word: extra word space in hundredths of an em, color: a palette role, or auto for the one that reads best.
+  const FONTS = { heavy: HEAVY, bold: BLOCK, arial: TEXT };
+  const T = (font, size, lh, track = 0, word = 0, kase = 'typed') => ({ font, size, lh, track, word, case: kase, color: 'auto' });
+  // Everything a theme sets for all templates. own holds what single templates change: own[template][group][key].
+  const theme = (colors, depth, paper, layout, tHead, tSub, tBody, tList, tSmall) => ({
+    colors: Object.fromEntries(colors.split(' ').map((c, i) => [['main', 'second', 'accent', 'light', 'dark'][i], '#' + c])), layout, tHead, tSub, tBody, tList, tSmall,
+    art: { depth, paper, tint: 85 }, photo: { light: 0, contrast: 0, warmth: 0, saturation: 0 }, grid: { logoSize: 32, overlap: true },
     // Four columns. A4 in millimetres, Instagram in pixels of a 1080 wide post. gutter: between columns, gap: between blocks, head and text: columns the headline and the text take.
-    gridPrint: { x: 15, top: 15, bottom: 15, gutter: 5, gap: 9, head: 4, text: 4 },
-    gridDigital: { x: 60, top: 60, bottom: 60, gutter: 24, gap: 48, head: 4, text: 4 },
-    bg: {}, // What a material stands on: 'photo' or a colour. Empty means the choice of the composition.
-    art: { depth: 0.9, tint: 85, paper: 0 },
-    photo: { light: 0, contrast: 0, warmth: 0, saturation: 0 },
-    // Sizes are percentages of the size each material was designed at. Tracking is in hundredths of an em.
-    type: { headSize: 100, headLh: 0.86, headTrack: 0, headWord: -9, headCase: 'typed', textSize: 100, textLh: 1.4, textTrack: 0 },
-own: {}, // Settings a material keeps for itself: own[material][group][key]. Everything else comes from the groups above.
-    story: 'A'
-  };
+    gridPrint: { x: 15, top: 15, bottom: 15, gutter: 5, gap: 9, head: 4, text: 4 }, gridDigital: { x: 60, top: 60, bottom: 60, gutter: 24, gap: 48, head: 4, text: 4 },
+    bg: {}, own: {} // bg: what a template stands on, 'photo' or a colour. Empty means the choice of the arrangement.
+  });
+  const plain = () => [T('bold', 100, 0.86, 0, -9), T('bold', 100, 0.96, 0, -9), T('arial', 100, 1.4), T('arial', 100, 1.4), T('arial', 100, 1.4)];
+  const THEMES = [
+    theme('C53223 015FA7 A1291D F5F5F5 171C15', 0.9, 0, 'classic', ...plain()),
+    theme('738967 9C3632 C53223 F5F5F5 171C15', 0, 0, 'classic', ...plain()),
+    theme('7F9871 D4BFB9 9C3632 F5F5F5 171C15', 0, 0, 'classic', ...plain()),
+    theme('084733 F17147 F5BE3D F8F3E7 5A0F08', 0, 0, 'air', T('bold', 94, 0.86, 0, -9, 'upper'), T('bold', 72, 0.96, 0, -9, 'upper'), T('arial', 100, 1.4), T('arial', 100, 1.4), T('arial', 100, 1.4)),
+    theme('015D2C C9B9A6 8DB59A F3F3EB 1B1A17', 0, 0, 'blocks', T('bold', 57, 0.93, 3.5, -9, 'upper'), T('arial', 48, 1.6, 12, 0, 'upper'), T('arial', 62, 1.6, 12, 0, 'upper'), T('arial', 86, 1.4), T('arial', 82, 1.6, 12, 0, 'upper')),
+    theme('C85C43 251A15 8E2A1E D3C0A6 1A100C', 0, 60, 'press', T('heavy', 75, 0.86, 0, -1, 'upper'), T('bold', 103, 1.02, 0, -9, 'upper'), T('bold', 129, 1.02, 0, -9, 'upper'), T('arial', 100, 1.4), T('arial', 82, 1.6, 12, 0, 'upper')),
+    theme('A4431C 2C4630 FFA4B0 E9E2D4 33170D', 0, 45, 'label', T('bold', 66, 0.93, 2, -9, 'upper'), T('bold', 78, 1, 0, -9, 'upper'), T('arial', 86, 1.4), T('arial', 100, 1.4), T('arial', 100, 1.4))
+  ];
+  // The theme in use lives at the top level, the others wait in themes.
+  const DEFAULT = { pal: 0, themes: THEMES, story: 'A', ...JSON.parse(JSON.stringify(THEMES[0])) };
 
   // cy: the middle of the subject inside the 1080 x 1920 photo. plate: its outline, for the "dish over headline" device.
   const PHOTOS = {
@@ -122,12 +118,13 @@ own: {}, // Settings a material keeps for itself: own[material][group][key]. Eve
     }
     gapOf = 0; return h;
   }
-  const cased = (s, t) => s.type.headCase === 'lower' ? t.toLowerCase() : s.type.headCase === 'upper' ? t.toUpperCase() : t;
   const DROP = 0.24; // Room below a headline baseline for g, p and y.
-  const head = (x, s, t, o) => text(x, cased(s, t), { font: BLOCK, lh: s.type.headLh, track: s.type.headTrack / 100, word: s.type.headWord / 100, balance: 1, ...o });
-  // Small text keeps its natural spacing; it tightens a little only as it grows.
-  const body = (x, s, t, o) => text(x, t, { lh: s.type.textLh, ...o, track: s.type.textTrack / 100 - (o.size >= 90 ? 0.03 : o.size >= 56 ? 0.02 : o.size >= 40 ? 0.01 : 0) });
-  const scaleOf = s => [s.type.headSize / 100, s.type.textSize / 100];
+  // A text in one of the styles. o: place, size in pixels, colour. Arial tightens a little as it grows.
+  function styled(x, s, key, t, o) {
+    const v = s[key], snug = v.font !== 'arial' ? 0 : o.size >= 90 ? 0.03 : o.size >= 56 ? 0.02 : o.size >= 40 ? 0.01 : 0;
+    return text(x, cased(v, t), { font: FONTS[v.font], lh: v.lh, word: v.word / 100, balance: 1, ...o, track: v.track / 100 - snug });
+  }
+  const cased = (v, t) => v.case === 'lower' ? t.toLowerCase() : v.case === 'upper' ? t.toUpperCase() : t;
   // Headline line set to an exact width. y is the cap top. Returns cap height.
   function fit(x, t, px, y, w, color, track = 0, font = BLOCK) {
     setFont(x, font, 100); const m = x.measureText(t), ink = m.actualBoundingBoxLeft + m.actualBoundingBoxRight + track * 100 * ([...t].length - 1), k = w / ink;
@@ -175,5 +172,5 @@ own: {}, // Settings a material keeps for itself: own[material][group][key]. Eve
     canvas.width = Math.round(pxWidth); canvas.height = Math.round(H * pxWidth / W);
     const x = canvas.getContext('2d'); x.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0); x.imageSmoothingQuality = 'high'; fn(x);
   }
-  return { kit: { BLOCK, HEAVY, TEXT, setFont, capOf, text, cased, body, scaleOf, fit, tint, shadeTop, nice, DROP }, custom, ground, photo, FEED, POSTS, HEADLINE, DEFAULT, PHOTOS, BGS, ink, logo, SAFE_TOP, SAFE_BOTTOM };
+  return { FONTS, kit: { TEXT, setFont, capOf, cased, styled, fit, tint, shadeTop, nice, DROP }, custom, ground, photo, FEED, POSTS, HEADLINE, VISIBLE: 1.6, DEFAULT, PHOTOS, BGS, ink, logo, SAFE_TOP, SAFE_BOTTOM };
 })();

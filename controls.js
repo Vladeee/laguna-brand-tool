@@ -22,29 +22,53 @@ const group = (title, ...kids) => h('section.g', null, title && h('h3', null, ti
 const hint = t => h('p.hint', null, t);
 const row = (label, ...kids) => h('div.row', null, h('span', null, label), ...kids);
 function seg(opts, get, set, label) {
-  const box = h('div.seg', { role: 'group', 'aria-label': label }); box.append(...opts.map(([v, t]) => h('button', { type: 'button', onclick: () => set(v) }, t)));
+  const box = h('div.seg', { role: 'group', 'aria-label': label }); box.append(...opts.map(([v, t, title]) => h('button', { type: 'button', title, 'aria-label': title, onclick: () => set(v) }, t)));
   follow(() => [...box.children].forEach((b, i) => b.setAttribute('aria-pressed', String(opts[i][0] === get())))); return box;
 }
-/* ---- what a material keeps for itself ---- */
+/* ---- what a template keeps for itself ---- */
 const ownOf = (id, test) => flatten(st.style.own).filter(v => v[0] === id && test(v[1], v[2]));
-const giveBack = (id, test) => { change(s => s.own = nest(flatten(s.own).filter(v => (id && v[0] !== id) || !test(v[1], v[2]))), '', true); drawPanel(); refresh(); };
-// The name of a setting. It turns blue when the material has a value of its own; a click takes the shared one back.
+const redraw = () => { drawPanel(); refresh(); };
+const giveBack = (id, test) => { change(s => s.own = nest(flatten(s.own).filter(v => (id && v[0] !== id) || !test(v[1], v[2]))), '', true); redraw(); };
+// Moves the template's own values into the styles, so that every template takes them.
+const share = (id, test) => { change(s => { for (const [, g, k, v] of ownOf(id, test)) if (g === 'look') s.layout = v; else s[g][k] = v; s.own = nest(flatten(s.own).filter(v => v[0] !== id || !test(v[1], v[2]))); }, '', true); redraw(); };
+// The name of a setting. It is blue when the template has its own value. A double click takes back the value of the style, or in Styles the one the theme came with.
 function tag(label, g, k) {
-  const test = (a, b) => a === g && b === k, b = h('button.tag', { type: 'button', onclick: e => { e.preventDefault(); giveBack(mine(), test); } }, label);
-  follow(() => { const on = !!mine() && ownOf(mine(), test).length > 0; b.classList.toggle('own', on); b.disabled = !on; b.title = on ? 'Set for this material only. Click to use the value from Everything' : ''; }); return b;
+  const test = (a, b) => a === g && b === k, e = h('span.tag', { ondblclick: () => mine() ? giveBack(mine(), test) : (change(s => s[g][k] = DEFAULT.themes[s.pal][g][k]), redraw()) }, label);
+  follow(() => { const on = !!mine() && ownOf(mine(), test).length > 0; e.classList.toggle('own', on); e.title = on ? 'Changed for this template. Double click to follow the style' : 'Double click to reset'; }); return e;
 }
-const segRow = (label, g, k, opts) => h('div.col', null, tag(label, g, k), seg(opts, () => cur()[g][k], v => change(s => s[g][k] = v, g + k), label));
-// Slider with a number field: drag the slider, type a value, or use the arrow keys. per: how many shown units make one stored unit.
-function num(label, g, k, min, max, unit = '', by = 1, per = 1) {
-  const r = h('input', { type: 'range', min: String(min), max: String(max), step: String(by), 'aria-label': label }), f = h('input.n', { type: 'text', inputmode: min < 0 ? 'text' : 'decimal', 'aria-label': label + ' value' });
-  const set = v => change(s => s[g][k] = Math.min(max, Math.max(min, +(Math.round(v / by) * by).toFixed(2))) / per, g + k), read = () => +(cur()[g][k] * per).toFixed(2);
-  r.addEventListener('input', () => set(+r.value)); f.addEventListener('focus', () => f.select());
-  f.addEventListener('change', () => { const v = parseFloat(f.value.replace(',', '.').replace(/[−–—]\s*/, '-')); if (isFinite(v)) set(v); f.value = read() + unit; });
+/* ---- numbers ---- */
+// per: how many shown units make one stored unit.
+function number(label, g, k, min, max, unit, by, per) {
+  const f = h('input.n', { type: 'text', inputmode: min < 0 ? 'text' : 'decimal', 'aria-label': label + ' value' }), read = () => +(cur()[g][k] * per).toFixed(2);
+  const set = v => change(s => s[g][k] = +(Math.min(max, Math.max(min, +(Math.round(v / by) * by).toFixed(2))) / per).toFixed(4), g + k);
+  f.addEventListener('focus', () => f.select()); f.addEventListener('change', () => { const v = parseFloat(f.value.replace(',', '.').replace(/[−–—]\s*/, '-')); if (isFinite(v)) set(v); f.value = read() + unit; });
   f.addEventListener('keydown', e => { const d = { ArrowUp: 1, ArrowDown: -1 }[e.key]; if (d) { e.preventDefault(); set(read() + d * by * (e.shiftKey ? 10 : 1)); f.value = read() + unit; } if (e.key === 'Enter') f.blur(); });
-  follow(() => { r.value = read(); r.style.setProperty('--p', (read() - min) / (max - min) * 100 + '%'); if (document.activeElement !== f) f.value = read() + unit; }); return h('div.num', null, tag(label, g, k), r, f);
+  follow(() => { if (document.activeElement !== f) f.value = read() + unit; }); return { f, read, set };
+}
+// Slider with a number field, for amounts judged by eye.
+function num(label, g, k, min, max, unit = '', by = 1, per = 1) {
+  const { f, read, set } = number(label, g, k, min, max, unit, by, per), r = h('input', { type: 'range', min: String(min), max: String(max), step: String(by), 'aria-label': label, oninput: () => set(+r.value) });
+  follow(() => { r.value = read(); r.style.setProperty('--p', (read() - min) / (max - min) * 100 + '%'); }); return h('div.num', null, tag(label, g, k), r, f);
+}
+// Compact field for measurements: type a value, use the arrow keys, or drag its name sideways.
+const size = (label, g, k, min, max, unit = '', by = 1, per = 1) => scrub(label, g, k, number(label, g, k, min, max, unit, by, per), by);
+// The size of a text style on the open template as it is really drawn, in points or pixels. app.js fills it in after every repaint.
+function realSize(key) {
+  const f = h('input.n', { type: 'text', inputmode: 'decimal', 'aria-label': 'Size value', 'data-real': key }), read = () => parseFloat(f.value) || 0;
+  const set = v => { const m = drawn(key); if (m && v > 0) change(s => s[key].size = +Math.min(250, Math.max(10, v / m.unit / m.full * 100)).toFixed(1), key + 'size'); };
+  f.addEventListener('focus', () => f.select()); f.addEventListener('change', () => { const v = parseFloat(f.value.replace(',', '.')); set(v); });
+  f.addEventListener('keydown', e => { const d = { ArrowUp: 1, ArrowDown: -1 }[e.key]; if (d) { e.preventDefault(); const v = read() + d * (e.shiftKey ? 10 : 1); set(v); f.value = v; } if (e.key === 'Enter') f.blur(); });
+  return scrub('Size', key, 'size', { f, read, set }, 1);
+}
+function scrub(label, g, k, { f, read, set }, by) {
+  const t = tag(label, g, k); let from = null, moved = false;
+  t.addEventListener('pointerdown', e => { t.setPointerCapture(e.pointerId); from = [e.clientX, read()]; moved = false; });
+  t.addEventListener('pointermove', e => { if (!from) return; const d = Math.round((e.clientX - from[0]) / 3); if (d) moved = true; if (moved) set(from[1] + d * by * (e.shiftKey ? 5 : 1)); });
+  for (const n of ['pointerup', 'pointercancel']) t.addEventListener(n, () => { if (from && !moved) f.focus(); from = null; });
+  return h('div.nf', null, t, f);
 }
 const sw = (label, get, set) => { const i = h('input', { type: 'checkbox', role: 'switch', onchange: e => set(e.target.checked) }); follow(() => i.checked = get()); return h('label.sw', null, h('span', null, label), i); };
-const pick = (label, opts, get, set, name = h('span', null, label)) => { const s = h('select', { 'aria-label': label, onchange: e => set(e.target.value) }, opts.map(([v, t]) => h('option', { value: v }, t))); follow(() => s.value = get()); return h(name.disabled == null ? 'label.row' : 'div.row', null, name, s); };
+const pick = (label, opts, get, set) => { const s = h('select', { 'aria-label': label, onchange: e => set(e.target.value) }, opts.map(([v, t]) => h('option', { value: v }, t))); follow(() => s.value = get()); return h('label.row', null, h('span', null, label), s); };
 const PHOTO_OPTS = Object.entries(Engine.PHOTOS).map(([k, p]) => [k, p.name]);
 function field(label, key, lines) {
   const f = h(lines ? 'textarea' : 'input', lines ? { rows: lines } : { type: 'text' }); f.addEventListener('input', () => change((s, x) => x[key] = f.value, 'x' + key));

@@ -2,7 +2,7 @@
    Type rules: Block Berthold big and tight, Arial with natural spacing, 40 px margins, line length under 65 characters. */
 .slide{--tint:color-mix(in oklab,var(--light) 94%,var(--dark));--in:var(--small-light);position:absolute;left:0;top:0;width:1920px;height:1080px;transform:scale(var(--z));transform-origin:0 0;overflow:hidden;background:var(--light);color:var(--in);font:24px/1.4 Arial,Arimo,sans-serif;font-kerning:normal;text-align:left}
 .slide h2,.slide h3,.slide b{font:inherit;color:inherit}.slide canvas{display:block;width:100%;height:auto}.slide .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.blk{font-family:"Block Berthold",Arial;line-height:var(--hlh);letter-spacing:var(--htr);word-spacing:var(--hws);text-transform:var(--hcase);text-wrap:balance}
+.blk{font-family:var(--hfont),Arial;line-height:var(--hlh);letter-spacing:var(--htr);word-spacing:var(--hws);text-transform:var(--hcase);text-wrap:balance}
 .slide [data-sel]{position:relative;cursor:pointer}
 .slide [data-sel]:hover{outline:calc(1.5px/var(--z)) solid #0D99FF;outline-offset:calc(-1.5px/var(--z))}.slide .is,.slide .ed:focus{outline:calc(2.5px/var(--z)) solid #0D99FF!important;outline-offset:calc(-2.5px/var(--z))}
 .ed{cursor:text!important}.slide .ed{outline-offset:8px!important}.ed:empty::before{content:"Type here";opacity:.45}
